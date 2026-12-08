@@ -5,7 +5,8 @@ Tudo o que ela precisa saber está aqui e nos arquivos da pasta `fabrica`.
 
 ## Como usar
 1. Abra o Claude Code na **mesma pasta** (`Documents\GitHub`), se for no mesmo PC: os arquivos já estão lá.
-   Se for em outro PC, primeiro a pasta `fabrica` precisa ir para o GitHub (ela ainda não tem repositório).
+   Se for em outro PC: `git clone https://github.com/igorsantanaadm-hub/fabrica` (repositório público desde 08/12) e `npm install`.
+   As imagens do acervo não vão para o Git: baixe de novo pelas origens em `acervo.json`.
 2. Cole a mensagem do fim deste documento ("Mensagem para colar").
 
 ## 1. A ideia (o pedido original, "EXPANSÃO DO PROJETO — CONTENT FACTORY")
@@ -34,7 +35,7 @@ Tudo o que ela precisa saber está aqui e nos arquivos da pasta `fabrica`.
 10. **Formato do piloto "1808" aprovado** ("gostei do formato e da maneira que foi montado").
 11. **Regra nova do revisor:** data ou número na tela tem de bater com a fala.
 
-## 4. O que já foi construído (pasta `fabrica`, só no PC, nada commitado)
+## 4. O que já foi construído (pasta `fabrica`, no GitHub: igorsantanaadm-hub/fabrica, público)
 - **Motor:** `motor/producao.js`, `motor/cenas.js`, `motor/mapa.js` e `motor/narrar.py`.
   - Recebe uma **ficha de produção** (`docs/ficha.md`) e devolve o MP4 em 16:9 e em 9:16.
   - A duração de cada cena sai da fala, e cada elemento aparece na palavra dita (campo `quando`).
