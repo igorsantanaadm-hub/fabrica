@@ -1,0 +1,110 @@
+{
+  "versao": 1,
+  "id": "G261203-2-teste",
+  "canal": "giro60",
+  "titulo": "Governo apresenta ajuste fiscal nesta sexta | Giro 60 (teste da fábrica)",
+  "nota": "Teste de 08/12/2026: as mesmas falas do Giro da manhã de 03/12/2026 (pauta G261203-2, já publicado), refeitas com as cenas novas da fábrica para comparar com o vídeo original. Voz Edge só para teste interno.",
+  "fontes": [
+    { "texto": "g1 Política — Lula acerta com Alcolumbre e Motta apresentação de medidas fiscais nesta sexta", "url": "https://g1.globo.com/politica/blog/valdo-cruz/post/2026/12/03/lula-acerta-com-alcolumbre-e-motta-apresentacao-de-medidas-fiscais-nesta-sexta-feira.ghtml" },
+    { "texto": "InfoMoney — Dólar hoje avança acima de R$ 5,60", "url": "https://www.infomoney.com.br/mercados/" },
+    { "texto": "Banco Central — série SGS 1 (dólar, venda, PTAX), 01/09 a 03/12/2026", "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados" },
+    { "texto": "Oeste Notícias / Simepar — Paraná confirma 18º tornado do ano", "url": "https://oestenoticias.com.br/" },
+    { "texto": "IBGE — malhas territoriais (estados, municípios do PR, Barracão 4102604)", "url": "https://servicodados.ibge.gov.br/api/docs/malhas?versao=3" }
+  ],
+  "cenas": [
+    {
+      "id": "abertura",
+      "tipo": "abertura",
+      "fala": "Ajuste fiscal de até oitenta bilhões de reais chega ao Congresso nesta sexta.",
+      "legenda": false,
+      "dados": {
+        "serie": "GIRO DA MANHÃ · 03 DEZ",
+        "etiqueta": "HOJE NO GIRO",
+        "manchete": "Ajuste fiscal de até *R$ 80 bi* chega ao Congresso",
+        "quando": "Ajuste",
+        "quando_destaque": "oitenta"
+      }
+    },
+    {
+      "id": "ajuste",
+      "tipo": "noticia",
+      "fala": "O governo apresenta nesta sexta-feira a segunda etapa do ajuste fiscal ao Congresso, após acordo entre o presidente Lula e os presidentes do Senado, Davi Alcolumbre, e da Câmara, Hugo Motta. A estratégia prevê contenção de despesas e aumento de receitas, com potencial de gerar entre setenta bilhões e oitenta bilhões de reais.",
+      "dados": {
+        "arquivo": "../acervo/congresso-2024.jpg",
+        "credito": "Foto: Agência Senado · CC BY 2.0",
+        "foco": [0.5, 0.5],
+        "editoria": "política",
+        "edicao": "MANHÃ · 03/12",
+        "indice": 1, "total": 3,
+        "manchete": "Governo leva 2ª etapa do ajuste fiscal ao Congresso",
+        "nomes": [
+          { "nome": "Lula", "cargo": "Presidente da República", "quando": "Lula" },
+          { "nome": "Davi Alcolumbre", "cargo": "Presidente do Senado", "quando": "Alcolumbre" },
+          { "nome": "Hugo Motta", "cargo": "Presidente da Câmara", "quando": "Motta" }
+        ],
+        "destaque": "R$ 70 a 80 bi",
+        "rotulo_destaque": "potencial do pacote",
+        "quando_destaque": "setenta",
+        "fonte": "g1 Política"
+      }
+    },
+    {
+      "id": "dolar",
+      "tipo": "grafico",
+      "fala": "E no mercado financeiro, o dólar à vista opera em alta nesta quinta-feira, acima de cinco reais e sessenta centavos. A cotação foi impulsionada pelo exterior e pela atenção à transição de comando no Ministério da Fazenda.",
+      "dados": {
+        "serie": "../dados/dolar-ptax.json",
+        "ate": "03/12/2026",
+        "rotulo": "Dólar · PTAX de venda",
+        "editoria": "economia",
+        "edicao": "MANHÃ · 03/12",
+        "indice": 2, "total": 3,
+        "quando_fim": "sessenta",
+        "linha": { "valor": 5.6, "rotulo": "R$ 5,60", "quando": "cinco" },
+        "motivos": [
+          { "texto": "Pressão do exterior", "quando": "exterior" },
+          { "texto": "Troca na Fazenda", "quando": "transição" }
+        ],
+        "fonte": "Banco Central (PTAX) · InfoMoney"
+      }
+    },
+    {
+      "id": "tornado",
+      "tipo": "mapa_br",
+      "fala": "No Paraná, órgãos oficiais confirmaram o décimo oitavo tornado do ano no estado. O fenômeno teve ventos de cento e vinte quilômetros por hora e atingiu a cidade de Barracão.",
+      "min_segundos": 13.5,
+      "dados": {
+        "ufs": "../dados/br-ufs.geojson",
+        "uf": "41",
+        "municipios": "../dados/pr-municipios.geojson",
+        "cidade": "../dados/barracao.geojson",
+        "nome_uf": "PARANÁ",
+        "nome_cidade": "Barracão (PR)",
+        "quando_uf": "Paraná",
+        "quando_zoom_cidade": "atingiu",
+        "quando_cidade": "Barracão",
+        "cartoes": [
+          { "valor": "18", "sufixo": "º", "rotulo": "tornado do ano no PR", "quando": "décimo" },
+          { "valor": "120", "sufixo": "km/h", "rotulo": "ventos (F1, Simepar)", "quando": "cento" }
+        ],
+        "editoria": "brasil",
+        "edicao": "MANHÃ · 03/12",
+        "indice": 3, "total": 3,
+        "fonte": "Simepar · Oeste Notícias · Mapa: IBGE"
+      }
+    },
+    {
+      "id": "fim",
+      "tipo": "encerramento",
+      "fala": "Esse foi o Giro 60 da manhã. À noite tem o resumo do dia: segue o canal.",
+      "legenda": false,
+      "dados": {
+        "texto": "À noite tem o *resumo do dia*",
+        "quando": "noite",
+        "quando_destaque": "resumo",
+        "quando_botao": "segue",
+        "botao": "SEGUE O CANAL"
+      }
+    }
+  ]
+}

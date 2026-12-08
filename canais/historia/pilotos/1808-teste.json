@@ -1,0 +1,64 @@
+{
+  "versao": 1,
+  "id": "H-1808-teste",
+  "canal": "historia",
+  "titulo": "1808: a corte que fugiu para o Brasil",
+  "nota": "Teste do motor (08/12/2026): só cenas sem foto. A versão com pinturas de domínio público vem depois.",
+  "fontes": [
+    { "texto": "Arquivo Nacional — A chegada da família real portuguesa (1808)", "url": "https://www.gov.br/arquivonacional" },
+    { "texto": "Biblioteca Nacional — 1808, a corte no Brasil", "url": "https://www.bn.gov.br" }
+  ],
+  "cenas": [
+    {
+      "id": "c1",
+      "tipo": "titulo",
+      "fala": "Em novembro de mil oitocentos e sete, uma rainha, um príncipe e milhares de pessoas embarcaram às pressas em Lisboa.",
+      "dados": { "sobretitulo": "1808", "titulo": "A corte que fugiu para o Brasil" }
+    },
+    {
+      "id": "c2",
+      "tipo": "texto",
+      "fala": "O motivo tinha nome: as tropas de Napoleão estavam a poucos dias da cidade.",
+      "dados": { "texto": "As tropas de Napoleão estavam a poucos dias de Lisboa.", "destaques": ["Napoleão"] }
+    },
+    {
+      "id": "c3",
+      "tipo": "mapa",
+      "fala": "Escoltada por navios britânicos, a frota cruzou o Atlântico, de Lisboa até Salvador, e depois desceu a costa até o Rio de Janeiro.",
+      "dados": {
+        "pontos": [
+          { "nome": "Lisboa", "lon": -9.14, "lat": 38.72, "quando": "Lisboa" },
+          { "nome": "Salvador", "lon": -38.5, "lat": -12.97, "quando": "Salvador" },
+          { "nome": "Rio de Janeiro", "lon": -43.17, "lat": -22.9, "quando": "Rio" }
+        ],
+        "rota": [[-9.14, 38.72], [-14, 33], [-20, 22], [-25, 10], [-31, -2], [-38.5, -12.97], [-39.3, -18], [-43.17, -22.9]],
+        "rotulo": "Rota aproximada da frota · 1807–1808"
+      }
+    },
+    {
+      "id": "c4",
+      "tipo": "numero",
+      "fala": "Foram cinquenta e quatro dias no mar até Salvador.",
+      "dados": { "valor": 54, "rotulo": "dias de viagem até Salvador", "quando": "cinquenta" }
+    },
+    {
+      "id": "c5",
+      "tipo": "linha_do_tempo",
+      "fala": "Em janeiro, ainda em Salvador, Dom João abriu os portos do Brasil às nações amigas. E em março de mil oitocentos e oito, a corte chegou ao Rio.",
+      "dados": {
+        "eventos": [
+          { "data": "29 nov 1807", "texto": "A frota deixa Lisboa" },
+          { "data": "22 jan 1808", "texto": "Chegada a Salvador", "quando": "janeiro" },
+          { "data": "28 jan 1808", "texto": "Portos abertos", "quando": "abriu" },
+          { "data": "7 mar 1808", "texto": "A corte no Rio", "quando": "março" }
+        ]
+      }
+    },
+    {
+      "id": "c6",
+      "tipo": "texto",
+      "fala": "Pela primeira vez na história, um império europeu passou a ser governado a partir de uma colônia.",
+      "dados": { "texto": "Pela primeira vez, um império europeu passou a ser governado a partir de uma colônia.", "destaques": ["primeira", "colônia"] }
+    }
+  ]
+}

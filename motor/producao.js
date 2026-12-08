@@ -1,0 +1,321 @@
+// 🏭 Motor da fábrica (protótipo, 08/12/2026): ficha de produção → vídeo, em quantos formatos o canal pedir.
+//
+// Uso:  node motor/producao.js canais/historia/pilotos/1808-teste.json [--formatos 16:9,9:16] [--rascunho] [--sem-render]
+//   --rascunho   render rápido em qualidade baixa (para conferir o desenho)
+//   --sem-render só monta os projetos HTML (abrir saida/<id>/<formato>/index.html no navegador para olhar)
+//
+// Passos: 1) lê a ficha e o pacote do canal  2) narra cada cena (com horário de cada palavra)
+//         3) calcula a linha do tempo  4) mistura voz + trilha  5) monta um projeto HyperFrames por formato
+//         6) renderiza cada formato em MP4 (saida/<id>/<id>-<formato>.mp4)
+// A mesma ficha gera o horizontal e o vertical: nada é refeito à mão, só o enquadramento muda.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
+const yaml = require('js-yaml');
+const FFMPEG = require('ffmpeg-static');
+const FFPROBE = require('ffprobe-static').path;
+const { TIPOS: TIPOS_MOTOR, esc, f2, norm } = require('./cenas');
+
+const RAIZ = path.join(__dirname, '..');
+const FORMATOS = { '16:9': { L: 1920, A: 1080, res: 'landscape' }, '9:16': { L: 1080, A: 1920, res: 'portrait' } };
+const ENTRADA = 0.6;   // silêncio antes da fala em cada cena (a imagem entra primeiro)
+const RESPIRO = 0.7;   // silêncio depois da fala
+const GSAP = 'assets/gsap.min.js';   // cópia local (pacote gsap 3.15.0): o render não depende de CDN
+const log = (...a) => console.log(new Date().toLocaleTimeString('pt-BR'), ...a);
+
+// ------------------------------------------------------------------ 1. ficha
+function validarFicha(f, TIPOS = TIPOS_MOTOR) {
+  const erros = [];
+  if (f.versao !== 1) erros.push('versao deve ser 1');
+  if (!f.id || !/^[\w-]+$/.test(f.id)) erros.push('id ausente ou com caracteres estranhos');
+  if (!f.canal) erros.push('canal ausente');
+  if (!Array.isArray(f.cenas) || !f.cenas.length) erros.push('sem cenas');
+  const ids = new Set();
+  (f.cenas || []).forEach((c, i) => {
+    const onde = 'cena ' + (c.id || i + 1);
+    if (!c.id) erros.push(onde + ': sem id'); else if (ids.has(c.id)) erros.push(onde + ': id repetido'); ids.add(c.id);
+    if (!TIPOS[c.tipo]) erros.push(onde + ': tipo "' + c.tipo + '" não existe (há: ' + Object.keys(TIPOS).join(', ') + ')');
+    if (!String(c.fala || '').trim()) erros.push(onde + ': sem fala');
+    if (c.tipo === 'foto' && !(c.dados && c.dados.arquivo)) erros.push(onde + ': foto sem dados.arquivo');
+    if (c.tipo === 'mapa' && !(c.dados && (c.dados.pontos || []).length)) erros.push(onde + ': mapa sem pontos');
+  });
+  if (erros.length) throw new Error('ficha com problema:\n- ' + erros.join('\n- '));
+}
+
+// Pacote do canal: canal.yml + (opcional) canais/<id>/cenas.js com cenas próprias do canal e o CSS delas.
+// Assim cada canal pode ter formato próprio sem mexer no motor.
+function carregarCanal(id) {
+  const dir = path.join(RAIZ, 'canais', id);
+  const conf = yaml.load(fs.readFileSync(path.join(dir, 'canal.yml'), 'utf8'));
+  const arqCenas = path.join(dir, 'cenas.js');
+  const proprio = fs.existsSync(arqCenas) ? require(arqCenas) : {};
+  return { conf, dir, tipos: Object.assign({}, TIPOS_MOTOR, proprio.TIPOS || {}), css: proprio.css || (() => '') };
+}
+
+// ------------------------------------------------------------------ 2. narração (Edge, com cache)
+function narrar(ficha, canal, pasta) {
+  const voz = canal.voz || {};
+  const itens = ficha.cenas.map(c => {
+    const chave = crypto.createHash('sha1').update([voz.nome, voz.taxa, c.fala].join('|')).digest('hex').slice(0, 16);
+    return { texto: c.fala.trim(), saida: path.join(pasta, chave + '.mp3') };
+  });
+  fs.mkdirSync(pasta, { recursive: true });
+  const pedido = path.join(pasta, 'pedido.json');
+  fs.writeFileSync(pedido, JSON.stringify({ voz: voz.nome || 'pt-BR-AntonioNeural', taxa: voz.taxa || '+0%', itens }));
+  execFileSync('python', [path.join(__dirname, 'narrar.py'), pedido], { stdio: ['ignore', 'pipe', 'inherit'], timeout: 600000 });
+  return itens.map(it => ({ arquivo: it.saida, segundos: duracao(it.saida), palavras: JSON.parse(fs.readFileSync(it.saida + '.json', 'utf8')) }));
+}
+const duracao = arq => Number(execFileSync(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', arq], { encoding: 'utf8' }).trim());
+const tamanhoImagem = arq => execFileSync(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', arq], { encoding: 'utf8' }).trim().split(',').map(Number);
+
+// ------------------------------------------------------------------ 3. linha do tempo
+function linhaDoTempo(ficha, vozes) {
+  let t = 0;
+  const cenas = ficha.cenas.map((c, i) => {
+    const v = vozes[i];
+    const dur = Math.max(Number(c.min_segundos) || 0, ENTRADA + v.segundos + RESPIRO);
+    const ini = t; t += dur;
+    const falaIni = ini + ENTRADA;
+    // palavras com horário no vídeo inteiro (o Edge mede a partir do começo do áudio da cena)
+    const palavras = v.palavras.map(p => ({ p: p.p, ini: +(falaIni + p.ini).toFixed(3), fim: +(falaIni + p.fim).toFixed(3) }));
+    const ultima = palavras.length ? palavras[palavras.length - 1].fim : falaIni + v.segundos;
+    return { cena: c, ini, dur, fala: { ini: falaIni, fim: ultima }, palavras, voz: v };
+  });
+  return { cenas, total: t };
+}
+
+// ------------------------------------------------------------------ 4. áudio: vozes no lugar certo + trilha que abaixa sob a voz
+function misturarAudio(linha, canal, destino) {
+  const T = linha.total;
+  const ent = [], filtros = [];
+  linha.cenas.forEach((c, i) => {
+    ent.push('-i', c.voz.arquivo);
+    const ms = Math.round(c.fala.ini * 1000);
+    filtros.push(`[${i}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[v${i}]`);
+  });
+  const n = linha.cenas.length;
+  // trilha "ambiente": acorde de lá menor (lá, dó, mi) com respiração lenta, gerado pelo FFmpeg — sem direito autoral
+  const acorde = '0.06*sin(2*PI*110*t)*(0.75+0.25*sin(2*PI*0.07*t))+0.045*sin(2*PI*130.81*t)*(0.7+0.3*sin(2*PI*0.05*t))'
+    + '+0.04*sin(2*PI*164.81*t)*(0.7+0.3*sin(2*PI*0.09*t))+0.03*sin(2*PI*220*t)*(0.5+0.5*sin(2*PI*0.03*t))';
+  ent.push('-f', 'lavfi', '-i', `aevalsrc=${acorde}:s=44100:d=${f2(T + 1)}`);
+  const filtro = filtros.join(';') + ';'
+    + linha.cenas.map((_, i) => `[v${i}]`).join('') + `amix=inputs=${n}:normalize=0:duration=longest,apad=whole_dur=${f2(T)}[voz];[voz]asplit=2[vA][vB];`
+    + `[${n}:a]aformat=channel_layouts=stereo,lowpass=f=1400,aecho=0.8:0.7:120|260:0.3|0.2,volume=0.9,afade=t=in:d=2,afade=t=out:st=${f2(Math.max(0, T - 2.5))}:d=2.5[mus];`
+    + `[mus][vB]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=500[musd];`
+    + `[vA][musd]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11[a]`;
+  execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y'].concat(ent, ['-filter_complex', filtro, '-map', '[a]', '-t', f2(T), '-c:a', 'aac', '-b:a', '192k', destino]), { stdio: ['ignore', 'ignore', 'pipe'], timeout: 300000 });
+}
+
+// ------------------------------------------------------------------ 5. legenda
+// horizontal: uma linha de documentário (até ~42 letras); vertical: 1 a 3 palavras grandes (estilo Shorts)
+function trechosDeLegenda(palavras, modo) {
+  const max = modo === 'karaoke' ? { pal: 3, letras: 18 } : { pal: 8, letras: 44 };
+  const out = []; let atual = [];
+  const fecha = () => { if (atual.length) out.push(atual); atual = []; };
+  palavras.forEach((p, i) => {
+    const letras = atual.map(x => x.p).join(' ').length + p.p.length;
+    if (atual.length && (atual.length >= max.pal || letras > max.letras || p.ini - atual[atual.length - 1].fim > 0.5 || p.cena !== atual[0].cena)) fecha();
+    atual.push(p);
+    if (/[.!?;:,]$/.test(p.p) && (modo === 'karaoke' || atual.length >= 4)) fecha();
+    void i;
+  });
+  fecha();
+  return out;
+}
+
+// Edge devolve as palavras sem pontuação; a legenda usa as palavras escritas na fala (com acento e vírgula)
+function palavrasEscritas(c) {
+  const escritas = c.cena.fala.split(/\s+/).filter(Boolean);
+  if (escritas.length === c.palavras.length) return c.palavras.map((p, i) => ({ ...p, p: escritas[i] }));
+  // contagem diferente (número, sigla): casa pela ordem quando der; o resto fica com o texto do Edge
+  let j = 0;
+  return c.palavras.map(p => {
+    const k = escritas.findIndex((w, i) => i >= j && norm(w) === norm(p.p));
+    if (k >= 0) { j = k + 1; return { ...p, p: escritas[k] }; }
+    return p;
+  });
+}
+
+function htmlLegenda(trechos, modo, est, vertical) {
+  const cor = est.cor_legenda || est.ouro;
+  let html = '', js = '';
+  trechos.forEach((tr, i) => {
+    const ini = tr[0].ini, prox = trechos[i + 1];
+    const fim = Math.min(prox ? prox[0].ini : Infinity, tr[tr.length - 1].fim + 0.5);
+    html += `<div class="leg ${modo}" id="lg${i}">` + tr.map((p, j) => `<span id="lg${i}w${j}">${esc(p.p)}</span>`).join(' ') + '</div>';
+    js += `tl.set('#lg${i}',{autoAlpha:1},${f2(ini)});\n`;
+    if (modo === 'karaoke') js += `tl.fromTo('#lg${i}',{scale:0.85,y:20},{scale:1,y:0,duration:0.18,ease:'back.out(2.2)'},${f2(ini)});\n`;
+    tr.forEach((p, j) => {
+      js += `tl.to('#lg${i}w${j}',{color:'${cor}',duration:0.05},${f2(p.ini)});\n`;
+      if (modo !== 'karaoke' || j < tr.length - 1) js += `tl.to('#lg${i}w${j}',{color:'#FFFFFF',duration:0.15},${f2(Math.min(fim, p.fim + 0.05))});\n`;
+    });
+    js += `tl.set('#lg${i}',{autoAlpha:0},${f2(fim)});\n`;
+  });
+  void vertical;
+  return { html, js };
+}
+
+// ------------------------------------------------------------------ 6. montar o projeto HyperFrames de um formato
+function css(est, F, vertical) {
+  const tit = `'${est.fonte_titulo}', Georgia, serif`, txt = `'${est.fonte_texto}', Arial, sans-serif`;
+  return `*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:${F.L}px;height:${F.A}px;overflow:hidden;background:#000}
+#root{position:relative;width:${F.L}px;height:${F.A}px;overflow:hidden;background:${est.fundo};color:${est.pergaminho};font-family:${txt}}
+.cena{position:absolute;inset:0;overflow:hidden;background:${est.fundo}}
+.papel{position:absolute;inset:-10%;background:radial-gradient(ellipse at 50% 42%, rgba(212,175,55,.16), transparent 58%),radial-gradient(ellipse at 50% 120%, rgba(178,58,39,.10), transparent 60%),${est.fundo}}
+.grade-fundo{position:absolute;inset:0;opacity:.07;background-image:linear-gradient(${est.pergaminho} 1px,transparent 1px),linear-gradient(90deg,${est.pergaminho} 1px,transparent 1px);background-size:120px 120px}
+.centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 60px;${vertical ? 'padding-bottom:260px;' : ''}perspective:900px}
+.ano{font-family:${tit};font-weight:900;color:${est.ouro};line-height:1;letter-spacing:.04em;text-shadow:0 10px 40px rgba(0,0,0,.6)}
+.letra{display:inline-block}
+.ano,.numero,.tl-data,.mapa-nome{font-variant-numeric:lining-nums}
+.fio{height:4px;background:${est.lacre};margin:34px auto 30px;transform-origin:50% 50%}
+.titulo{font-family:${tit};font-weight:700;line-height:1.12;color:${est.pergaminho}}
+.frase{font-family:${tit};font-weight:700;line-height:1.22;margin:0 auto}
+.pal{display:inline-block}
+.pal.dest{color:${est.ouro};font-style:italic}
+.autor{margin-top:30px;font-size:36px;opacity:0;font-style:italic}
+.numero{font-family:${tit};font-weight:900;color:${est.ouro};line-height:1;text-shadow:0 12px 50px rgba(0,0,0,.55)}
+.brilho{position:absolute;left:50%;top:${vertical ? '40%' : '48%'};width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;background:radial-gradient(circle, rgba(212,175,55,.22), transparent 65%)}
+.sublinha{display:block;margin:10px auto 18px}.sublinha path{fill:none;stroke:${est.lacre};stroke-width:7;stroke-linecap:round}
+.rotulo{font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:${est.pergaminho}}
+.tl-trilho,.tl-prog{position:absolute;background:${est.pergaminho};opacity:.18}
+.tl-trilho.horiz,.tl-prog.horiz{height:6px;margin-top:-3px}.tl-trilho.vert,.tl-prog.vert{width:6px;margin-left:-3px}
+.tl-prog{opacity:1;background:${est.lacre}}.tl-prog.horiz{transform-origin:0 50%}.tl-prog.vert{transform-origin:50% 0}
+.tl-ponto{position:absolute;width:34px;height:34px;border-radius:50%;background:${est.ouro};border:5px solid ${est.fundo};box-shadow:0 0 0 3px ${est.ouro}}
+.tl-ev{position:absolute}.tl-data{font-family:${tit};font-weight:700;color:${est.ouro};line-height:1.1}
+.tl-texto{font-weight:600;line-height:1.25;margin-top:8px;color:${est.pergaminho}}
+.foto-palco{position:absolute;inset:0;perspective:1600px}
+.foto{position:absolute;background-size:100% 100%;filter:sepia(.18) contrast(1.06) brightness(.92)}
+.vinheta-foto{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(0,0,0,.62) 100%)}
+.foto-leg{position:absolute;left:60px;max-width:80%;font-family:${tit};font-weight:700;color:${est.pergaminho};background:rgba(18,15,11,.72);padding:12px 24px;border-left:6px solid ${est.lacre}}
+.foto-desfoque{position:absolute;inset:-5%;background-size:cover;background-position:center;filter:blur(38px) brightness(.32) saturate(.8)}
+.quadro{position:absolute;padding:14px;background:linear-gradient(135deg,#6b5326,#c9a24a 45%,#5a441d);box-shadow:0 30px 80px rgba(0,0,0,.75)}
+.quadro-img{width:100%;height:100%;background-size:100% 100%;filter:sepia(.12) contrast(1.05);box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
+.retrato-txt{position:absolute}
+.retrato-nome{font-family:${tit};font-weight:900;color:${est.ouro};line-height:1.05}
+.retrato-sub{margin-top:18px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:${est.pergaminho}}
+.retrato-cred{margin-top:34px;font-size:24px;color:${est.pergaminho};opacity:.7}
+.credito{position:absolute;font-size:22px;opacity:.85;color:${est.pergaminho};background:rgba(18,15,11,.6);padding:6px 12px;max-width:60%;text-align:right}
+.mapa{position:absolute;inset:0}
+.mapa-nome{font-family:${tit};font-weight:700;fill:${est.pergaminho};stroke:${est.fundo};stroke-width:9px;paint-order:stroke;stroke-linejoin:round}
+.mapa-rotulo{position:absolute;font-size:${vertical ? 30 : 26}px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;background:rgba(18,15,11,.7);padding:8px 16px}
+.leg{position:absolute;left:0;right:0;text-align:center;visibility:hidden;opacity:0;color:#fff;font-weight:700;z-index:20}
+.leg.linha{bottom:58px;font-size:42px;text-shadow:0 2px 4px #000,0 0 18px rgba(0,0,0,.9)}
+.leg.karaoke{top:1340px;font-size:76px;line-height:1.08;padding:0 70px;text-shadow:0 4px 0 #000,0 0 26px rgba(0,0,0,.95);-webkit-text-stroke:2px #000;paint-order:stroke fill}
+.leg span{display:inline-block}
+.grao{position:absolute;inset:-60px;z-index:30;pointer-events:none;opacity:.10;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>")}
+.vinheta{position:absolute;inset:0;z-index:29;pointer-events:none;background:radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0,0,0,.45) 100%)}`;
+}
+
+function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
+  const canal = pacote.conf, TIPOS = pacote.tipos;
+  const F = FORMATOS[formato], vertical = F.A > F.L, est = canal.estilo || {};
+  const efeitos = Object.assign({ grao: true, vinheta: true }, canal.efeitos || {});
+  fs.rmSync(pasta, { recursive: true, force: true });
+  fs.mkdirSync(path.join(pasta, 'assets'), { recursive: true });
+  fs.copyFileSync(path.join(path.dirname(pasta), 'audio.m4a'), path.join(pasta, 'assets', 'audio.m4a'));
+  fs.copyFileSync(require.resolve('gsap/dist/gsap.min.js'), path.join(pasta, 'assets', 'gsap.min.js'));
+  let cenasHtml = '', js = '';
+  linha.cenas.forEach((lc, i) => {
+    const id = 'c' + (i + 1) + '-' + lc.cena.id.replace(/[^\w]/g, '');
+    const c = { cena: lc.cena, id, ini: lc.ini, dur: lc.dur, fala: lc.fala, palavras: lc.palavras, L: F.L, A: F.A, vertical, est,
+      indice: i, total: linha.cenas.length, dirFicha, dirCanal: pacote.dir, canal };
+    // qualquer cena com imagem (dados.arquivo) leva a imagem para dentro do projeto
+    if (lc.cena.dados && lc.cena.dados.arquivo) {
+      const orig = path.resolve(dirFicha, lc.cena.dados.arquivo);
+      const nome = 'assets/' + id + path.extname(orig).toLowerCase();
+      fs.copyFileSync(orig, path.join(pasta, nome));
+      const [w, h] = tamanhoImagem(orig);
+      c.img = { src: nome, w, h };
+    }
+    const r = TIPOS[lc.cena.tipo](c);
+    cenasHtml += `<div id="${id}" class="cena clip" data-start="${f2(lc.ini)}" data-duration="${f2(lc.dur)}">${r.html}</div>\n`;
+    js += `// ${lc.cena.id} (${lc.cena.tipo})\n` + r.js;
+  });
+  // legenda: cenas de texto já mostram a frase inteira, então ficam sem legenda
+  const modo = (canal.legenda || {})[formato] || 'linha';
+  const palavras = [];
+  linha.cenas.forEach((lc, i) => { if (lc.cena.tipo !== 'texto' && lc.cena.legenda !== false) palavrasEscritas(lc).forEach(p => palavras.push({ ...p, cena: i })); });
+  const leg = htmlLegenda(trechosDeLegenda(palavras, modo), modo, est, vertical);
+  const T = linha.total;
+  const fontes = [...new Set([est.fonte_titulo, est.fonte_texto].filter(Boolean))].map(n => 'family=' + n.replace(/ /g, '+') + ':wght@500;600;700;800;900').join('&');
+  const html = `<!doctype html>
+<html lang="pt-BR" data-resolution="${F.res}">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=${F.L}, height=${F.A}" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fontes}&display=swap">
+<script src="${GSAP}"></script>
+<style>${css(est, F, vertical)}
+${pacote.css(est, F, vertical)}</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="${f2(T)}" data-width="${F.L}" data-height="${F.A}">
+<audio id="audio" src="assets/audio.m4a" data-start="0" data-duration="${f2(T)}" data-track-index="1"></audio>
+${cenasHtml}${leg.html}
+${efeitos.vinheta ? '<div class="vinheta"></div>' : ''}${efeitos.grao ? '<div class="grao" id="grao"></div>' : ''}
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+${js}
+// legenda
+${leg.js}
+// granulação de filme: o ruído pula de lugar 12 vezes por segundo
+${efeitos.grao ? '' : '// '}tl.fromTo('#grao',{x:0,y:0},{x:-48,y:36,duration:${f2(T)},ease:'steps(${Math.round(T * 12)})'},0);
+tl.set({}, {}, ${f2(T)});
+window.__timelines = window.__timelines || {};
+window.__timelines['main'] = tl;
+tl.seek(0);
+</script>
+</body>
+</html>`;
+  fs.writeFileSync(path.join(pasta, 'index.html'), html);
+  fs.writeFileSync(path.join(pasta, 'hyperframes.json'), JSON.stringify({ paths: { assets: 'assets' }, media: { autoProxy: true } }, null, 2));
+}
+
+function renderizar(pasta, saida, rascunho) {
+  // chama o HyperFrames pelo próprio Node (sem passar pelo shell do Windows, que quebra com espaço no caminho)
+  const pkg = require('hyperframes/package.json');
+  const bin = path.join(path.dirname(require.resolve('hyperframes/package.json')), typeof pkg.bin === 'string' ? pkg.bin : pkg.bin.hyperframes);
+  const args = [bin, 'render', '-o', saida, '--quiet'].concat(rascunho ? ['-q', 'draft'] : []);
+  execFileSync(process.execPath, args, { cwd: pasta, stdio: 'inherit', timeout: 3 * 3600 * 1000,
+    env: Object.assign({}, process.env, { HYPERFRAMES_FFMPEG_PATH: FFMPEG, HYPERFRAMES_FFPROBE_PATH: FFPROBE, HYPERFRAMES_SKIP_SKILLS: '1' }) });
+}
+
+// ------------------------------------------------------------------ principal
+function principal() {
+  const args = process.argv.slice(2);
+  const arqFicha = args.find(a => !a.startsWith('--'));
+  if (!arqFicha) { console.log('uso: node motor/producao.js <ficha.json> [--formatos 16:9,9:16] [--rascunho] [--sem-render]'); process.exit(1); }
+  const ficha = JSON.parse(fs.readFileSync(arqFicha, 'utf8'));
+  const pacote = carregarCanal(ficha.canal), canal = pacote.conf;
+  validarFicha(ficha, pacote.tipos);
+  const iF = args.indexOf('--formatos');
+  const formatos = iF >= 0 ? args[iF + 1].split(',') : (canal.formatos || ['16:9']);
+  formatos.forEach(f => { if (!FORMATOS[f]) throw new Error('formato desconhecido: ' + f); });
+  const saidaDir = path.join(RAIZ, 'saida', ficha.id);
+  fs.mkdirSync(saidaDir, { recursive: true });
+
+  log('narrando ' + ficha.cenas.length + ' cenas (' + (canal.voz || {}).nome + ')');
+  const vozes = narrar(ficha, canal, path.join(RAIZ, 'cache', 'voz'));
+  const linha = linhaDoTempo(ficha, vozes);
+  log('duração total: ' + linha.total.toFixed(1) + ' s');
+  misturarAudio(linha, canal, path.join(saidaDir, 'audio.m4a'));
+  for (const fmt of formatos) {
+    const nome = fmt.replace(':', 'x');
+    const pasta = path.join(saidaDir, nome);
+    montarProjeto(ficha, pacote, linha, fmt, pasta, path.dirname(path.resolve(arqFicha)));
+    if (args.includes('--sem-render')) { log('projeto ' + fmt + ' montado em ' + pasta); continue; }
+    const mp4 = path.join(saidaDir, ficha.id + '-' + nome + '.mp4');
+    log('renderizando ' + fmt + '…');
+    const t0 = Date.now();
+    renderizar(pasta, mp4, args.includes('--rascunho'));
+    log(fmt + ' pronto em ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s: ' + mp4);
+  }
+}
+
+if (require.main === module) {
+  try { principal(); } catch (e) { console.error('❌ ' + e.message); process.exit(1); }
+}
+module.exports = { validarFicha, linhaDoTempo, trechosDeLegenda, palavrasEscritas, FORMATOS };

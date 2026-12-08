@@ -1,0 +1,41 @@
+# Pacote do canal de História (protótipo, 08/12/2026).
+# O motor não sabe nada de História: tudo o que é "cara" do canal mora aqui.
+id: historia
+nome: "História (nome provisório)"
+idioma: pt-BR
+
+# Voz do protótipo: Edge (grátis, sem chave). Só para teste interno: os termos do Edge não deixam claro
+# o uso comercial. Antes de publicar, trocar por Kokoro, Gemini TTS ou outra voz liberada.
+voz:
+  motor: edge
+  nome: pt-BR-AntonioNeural
+  taxa: "-4%"
+
+formatos: ["16:9", "9:16"]
+
+# Legenda: no horizontal, uma linha discreta de documentário; no vertical, poucas palavras grandes (estilo Shorts).
+legenda:
+  "16:9": linha
+  "9:16": karaoke
+
+# Trilha do protótipo: um acorde ambiente gerado na hora pelo FFmpeg (sem direito autoral de ninguém).
+trilha: ambiente
+
+estilo:
+  fundo: "#120F0B"
+  pergaminho: "#E6D8B8"
+  tinta: "#2B2118"
+  ouro: "#D4AF37"
+  lacre: "#B23A27"
+  mar: "#1B262C"
+  fonte_titulo: "Playfair Display"
+  fonte_texto: "Inter"
+
+# Cardápio de cenas que este canal usa
+cenas: [titulo, foto, mapa, linha_do_tempo, numero, texto]
+
+# Regras editoriais (para o roteirista e o revisor; o motor não lê)
+editorial:
+  - Todo fato com fonte; número ou data contestada aparece como estimativa ("entre 10 e 15 mil").
+  - Imagem histórica só em domínio público ou licença que permita uso comercial, sempre com crédito.
+  - Reconstituição feita por IA, quando houver, marcada na tela.

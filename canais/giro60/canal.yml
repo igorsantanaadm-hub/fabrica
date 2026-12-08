@@ -1,0 +1,51 @@
+# Pacote do Giro 60 na fábrica (TESTE, 08/12/2026).
+# Serve só para comparar a qualidade com o robô atual (repo giro60). O robô de verdade continua igual.
+id: giro60
+nome: "Giro 60"
+idioma: pt-BR
+
+# Voz do teste: Edge (só uso interno). O Giro de verdade usa Gemini TTS (voz Charon).
+voz:
+  motor: edge
+  nome: pt-BR-AntonioNeural
+  taxa: "+8%"
+
+formatos: ["9:16"]
+
+legenda:
+  "9:16": karaoke
+
+trilha: ambiente
+
+# O Giro é telejornal, não documentário: sem granulação de filme.
+efeitos:
+  grao: false
+  vinheta: true
+
+estilo:
+  fundo: "#0B1F3A"        # noite
+  noite2: "#13315C"
+  vermelho: "#E63946"
+  amarelo: "#FFD166"
+  branco: "#FFFFFF"
+  cinza: "#AFC3DA"
+  # nomes que o motor usa nas cenas comuns (legenda, número…)
+  pergaminho: "#FFFFFF"
+  ouro: "#FFD166"
+  lacre: "#E63946"
+  cor_legenda: "#FFD166"
+  fonte_titulo: "Archivo"
+  fonte_texto: "Archivo"
+  editorias:
+    economia: "#1F9D55"
+    politica: "#7B61FF"
+    brasil: "#2A9D8F"
+    mundo: "#3A86FF"
+
+# Cenas próprias do canal (em canais/giro60/cenas.js): abertura, noticia, grafico, mapa_br, encerramento
+cenas: [abertura, noticia, grafico, mapa_br, encerramento]
+
+editorial:
+  - Número na tela tem de bater com a fala (ou vir com rótulo que explique).
+  - Dado de mercado ou clima com fonte oficial na tela (Banco Central, IBGE, Simepar…).
+  - Foto real só com licença registrada no acervo.json; nunca rosto de pessoa real feito por IA.

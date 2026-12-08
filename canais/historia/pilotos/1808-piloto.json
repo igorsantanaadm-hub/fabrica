@@ -1,0 +1,116 @@
+{
+  "versao": 1,
+  "id": "H-1808-piloto",
+  "canal": "historia",
+  "titulo": "1808: a corte que fugiu para o Brasil",
+  "nota": "Piloto com pinturas de domínio público (08/12/2026). Fontes abaixo ainda são páginas gerais: trocar pelas páginas exatas antes de publicar.",
+  "fontes": [
+    { "texto": "Arquivo Nacional — A chegada da família real portuguesa (1808) [a confirmar a página exata]", "url": "https://www.gov.br/arquivonacional" },
+    { "texto": "Biblioteca Nacional — 1808, a corte no Brasil [a confirmar a página exata]", "url": "https://www.bn.gov.br" }
+  ],
+  "cenas": [
+    {
+      "id": "abertura",
+      "tipo": "titulo",
+      "fala": "Em novembro de mil oitocentos e sete, uma rainha, um príncipe e milhares de pessoas embarcaram às pressas em Lisboa.",
+      "dados": { "sobretitulo": "1808", "titulo": "A corte que fugiu para o Brasil" }
+    },
+    {
+      "id": "cais",
+      "tipo": "foto",
+      "fala": "O embarque foi decidido em poucos dias. Carruagens, baús, nobres e criados lotaram o cais à beira do rio Tejo.",
+      "dados": {
+        "arquivo": "../acervo/partida-1807.png",
+        "legenda": "Lisboa, novembro de 1807",
+        "credito": "Henri L'Evêque, 1812 · domínio público",
+        "foco": [0.35, 0.72]
+      }
+    },
+    {
+      "id": "napoleao",
+      "tipo": "foto",
+      "fala": "O motivo tinha nome: Napoleão. Portugal não aderiu ao bloqueio contra a Inglaterra, e as tropas francesas marchavam em direção a Lisboa.",
+      "dados": {
+        "arquivo": "../acervo/napoleao-1812.jpg",
+        "legenda": "Napoleão Bonaparte",
+        "subtitulo": "Imperador dos franceses",
+        "credito": "Jacques-Louis David, 1812 · domínio público",
+        "foco": [0.48, 0.18]
+      }
+    },
+    {
+      "id": "rainha",
+      "tipo": "foto",
+      "fala": "A rainha era Dona Maria Primeira, considerada incapaz de governar havia anos.",
+      "dados": {
+        "arquivo": "../acervo/maria-i-1783.png",
+        "legenda": "Dona Maria I",
+        "subtitulo": "Rainha de Portugal",
+        "credito": "Atribuído a Giuseppe Troni, 1783 · domínio público",
+        "foco": [0.5, 0.22]
+      }
+    },
+    {
+      "id": "regente",
+      "tipo": "foto",
+      "fala": "Quem governava era o filho dela, o príncipe regente Dom João. E foi ele quem decidiu: a corte iria para o Brasil.",
+      "dados": {
+        "arquivo": "../acervo/dom-joao-1802.png",
+        "legenda": "Dom João",
+        "subtitulo": "Príncipe regente",
+        "credito": "Domingos Sequeira, 1802 · domínio público",
+        "foco": [0.55, 0.2]
+      }
+    },
+    {
+      "id": "rota",
+      "tipo": "mapa",
+      "fala": "Escoltada por navios britânicos, a frota cruzou o Atlântico, de Lisboa até Salvador, e depois desceu a costa até o Rio de Janeiro.",
+      "dados": {
+        "pontos": [
+          { "nome": "Lisboa", "lon": -9.14, "lat": 38.72, "quando": "Lisboa" },
+          { "nome": "Salvador", "lon": -38.5, "lat": -12.97, "quando": "Salvador" },
+          { "nome": "Rio de Janeiro", "lon": -43.17, "lat": -22.9, "quando": "Rio" }
+        ],
+        "rota": [[-9.14, 38.72], [-14, 33], [-20, 22], [-25, 10], [-31, -2], [-38.5, -12.97], [-39.3, -18], [-43.17, -22.9]],
+        "rotulo": "Rota aproximada da frota · 1807–1808"
+      }
+    },
+    {
+      "id": "dias",
+      "tipo": "numero",
+      "fala": "Foram cinquenta e quatro dias no mar até Salvador.",
+      "dados": { "valor": 54, "rotulo": "dias de viagem até Salvador", "quando": "cinquenta" }
+    },
+    {
+      "id": "datas",
+      "tipo": "linha_do_tempo",
+      "fala": "Em janeiro, ainda em Salvador, Dom João abriu os portos do Brasil às nações amigas. E em março de mil oitocentos e oito, a corte chegou ao Rio.",
+      "dados": {
+        "eventos": [
+          { "data": "29 nov 1807", "texto": "A frota deixa Lisboa" },
+          { "data": "22 jan 1808", "texto": "Chegada a Salvador", "quando": "janeiro" },
+          { "data": "28 jan 1808", "texto": "Portos abertos", "quando": "abriu" },
+          { "data": "7 mar 1808", "texto": "A corte no Rio", "quando": "março" }
+        ]
+      }
+    },
+    {
+      "id": "rio",
+      "tipo": "foto",
+      "fala": "Uma cidade colonial, de ruas de terra e casarões baixos, virou de repente a sede de um império.",
+      "dados": {
+        "arquivo": "../acervo/rio-1817.jpg",
+        "legenda": "Rio de Janeiro, 1817",
+        "credito": "Thomas Ender, 1817 · domínio público",
+        "foco": [0.6, 0.55]
+      }
+    },
+    {
+      "id": "fecho",
+      "tipo": "texto",
+      "fala": "Pela primeira vez na história, um império europeu passou a ser governado a partir de uma colônia.",
+      "dados": { "texto": "Pela primeira vez, um império europeu passou a ser governado a partir de uma colônia.", "destaques": ["primeira", "colônia"] }
+    }
+  ]
+}

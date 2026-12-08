@@ -1,0 +1,5 @@
+node_modules/
+saida/
+cache/
+canais/*/acervo/*.png
+canais/*/acervo/*.jpg
