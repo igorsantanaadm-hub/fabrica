@@ -73,7 +73,7 @@ Tudo o que ela precisa saber está aqui e nos arquivos da pasta `fabrica`.
   - Depois: corrigir o 1807/1808, trocar as fontes por páginas exatas, pôr uma trilha de verdade e renderizar na nuvem
     (repositório público no GitHub tem minutos ilimitados).
 - **Fábrica:**
-  - Decidir se ela vira um repositório no GitHub (precisa, para render na nuvem e para usar em outro PC).
+  - Já está no GitHub (público: Actions sem limite de minutos). Falta montar o render na nuvem.
   - Onde guardar mídia.
   - Quais os próximos canais e em que ordem.
 - **Giro 60:** terminar e testar a branch `visual-fabrica` e abrir o pull request.
