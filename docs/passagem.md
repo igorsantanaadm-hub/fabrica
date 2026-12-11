@@ -34,6 +34,10 @@ Tudo o que ela precisa saber está aqui e nos arquivos da pasta `fabrica`.
 9. **Imagens:** só domínio público ou licença comercial, sempre com crédito. **Nunca um rosto de pessoa real feito por IA.**
 10. **Formato do piloto "1808" aprovado** ("gostei do formato e da maneira que foi montado").
 11. **Regra nova do revisor:** data ou número na tela tem de bater com a fala.
+12. **Decisões de 11/12** (detalhes em `docs/historia-estado.md`): nome **Arquivo Vivo**; kit visual direção A + logo
+    "etiqueta de acervo"; voz **Gemini TTS**; render na **Oracle** com repositório privado; imagens baixadas de novo pela
+    origem a cada render; ritmo **1 Short por dia + 1 longo por semana**; trilha de época em domínio público + Kevin MacLeod;
+    publicação no esquema do Sabia Não (Meta direto, YouTube e TikTok por um Buffer próprio); roteiro e revisão em 7 etapas.
 
 ## 4. O que já foi construído (pasta `fabrica`, no GitHub: igorsantanaadm-hub/fabrica, público)
 - **Motor:** `motor/producao.js`, `motor/cenas.js`, `motor/mapa.js` e `motor/narrar.py`.
@@ -68,10 +72,11 @@ Tudo o que ela precisa saber está aqui e nos arquivos da pasta `fabrica`.
   - **Juntado na `main` em 08/12** (commit `a3556f1`), com autorização do Igor. Conferir o 1º giro que sair com gráfico ou mapa.
 
 ## 6. Próximos passos e decisões pendentes
-- **Canal História:**
-  - **Decisões do Igor:** a **voz** liberada para uso comercial (Kokoro ou Gemini TTS) e o **nome do canal**.
-  - Depois: corrigir o 1807/1808, trocar as fontes por páginas exatas, pôr uma trilha de verdade e renderizar na nuvem
-    (repositório público no GitHub tem minutos ilimitados).
+- **Arquivo Vivo (canal de História):** a lista atualizada está em `docs/historia-estado.md` ("Falta").
+  - Feito em 11/12: cenas do kit (vinheta, encerramento, plaquinha dos Shorts), cena muda, efeitos sonoros e o
+    download automático do acervo (`motor/acervo.js`).
+  - **Decisão do Igor:** como descobrir o horário de cada palavra com o Gemini TTS (dependência nova).
+  - O Igor ainda vai criar as contas do canal.
 - **Fábrica:**
   - Já está no GitHub (público: Actions sem limite de minutos). Falta montar o render na nuvem.
   - Onde guardar mídia.
