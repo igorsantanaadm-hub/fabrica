@@ -23,7 +23,9 @@ A pasta do canal continua `canais/historia/` (para não quebrar caminhos); o nom
     - miniatura: ano grande em dourado + frase de até 6 palavras + rosto ou documento à direita + placa "AV · nº";
     - foto de perfil: a placa "AV" em miniatura; banner com anos ao fundo e o logo na área segura.
     Desenhos de referência: página "Arquivo Vivo — três direções de kit visual" (artifact privado do Igor no claude.ai).
-11. **Voz: Gemini TTS** (11/12). Falta ligar no motor (ver "Falta").
+11. **Voz: Gemini TTS** (11/12), ligada no motor (`motor/voz.js`). Igual ao Giro 60: poucos pedidos por vídeo (até ~2.500
+    letras cada, porque a cota grátis é pequena), áudio cortado nos silêncios entre as cenas. O horário de cada palavra
+    vem do **faster-whisper** (`motor/alinhar.py`, licença MIT, grátis, roda no processador; decisão do Igor 11/12).
 12. **Render: na Oracle** (11/12), com o repositório **privado** e um "runner" do GitHub instalado na máquina da Oracle
     (não gasta os 2.000 minutos grátis do Actions). Plano B: repositório público + Actions grátis.
 13. **Imagens do acervo: opção A** (11/12). Não vão para o Git; o motor baixa de novo o que faltar pela origem do
@@ -52,18 +54,18 @@ A pasta do canal continua `canais/historia/` (para não quebrar caminhos); o nom
 - 5 pinturas de domínio público registradas no acervo.
 
 ## Falta (próximos passos, em ordem)
-1. **Ligar o Gemini TTS no motor.** Ele não informa o horário de cada palavra (o Edge informa), e o motor precisa disso
-   para a legenda e para o `quando`. Falta escolher como descobrir os horários (ferramenta de alinhamento que escuta o
-   áudio) e ver como o robô do Giro 60 resolve. → **decisão do Igor sobre a ferramenta (dependência nova)**
+1. **Testar o Gemini de verdade** (precisa da chave GEMINI_API_KEY, que não fica no código) e **escolher a voz**:
+   hoje está "Charon" provisória, a mesma do Giro 60. → **decisão do Igor depois de ouvir amostras**.
+   Testado em 11/12 só com áudio simulado (espeak): corte por cena e horário das palavras funcionaram.
 2. **Corrigir o erro 1807/1808** no piloto (a fala diz "novembro de 1807", a tela mostra "1808") e pôr o kit no piloto.
 3. **Contas do canal** (o Igor cria): e-mail próprio → YouTube → página do Facebook + Instagram profissional (ligados) →
    TikTok → Buffer novo → chave do Gemini em projeto separado do Giro → robô do Telegram. Mesmo @ em todas
    (@arquivovivo; reservas @arquivovivo.br ou @arquivovivohistoria).
-4. **Oracle:** criar a máquina grátis ARM (4 núcleos, 24 GB), instalar Node, Python, FFmpeg, Chromium e o runner do GitHub;
+4. **Oracle:** criar a máquina grátis ARM (4 núcleos, 24 GB), instalar Node, Python (`requirements.txt`), FFmpeg, Chromium e o runner do GitHub;
    testar se o HyperFrames roda em ARM. Depois deixar o repositório privado.
 5. **Fontes exatas** do piloto (trocar as páginas gerais do Arquivo Nacional e da Biblioteca Nacional).
 6. **Trilha de verdade** no motor (hoje é o acorde do FFmpeg): baixar as gravações CC0 e registrar no acervo.
 7. Roteirista, revisor e publicação, nas etapas do item 17.
 
 ## A próxima decisão
-Como o motor vai descobrir o horário de cada palavra com o Gemini TTS (item 1 de "Falta").
+A voz do Gemini do canal (item 1 de "Falta"), depois de ouvir amostras.

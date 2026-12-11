@@ -11,9 +11,23 @@ const fs = require('fs');
 const path = require('path');
 
 const RAIZ = path.join(__dirname, '..');
-// O Wikimedia pede que todo robô se identifique (sem isso ele recusa o pedido)
-const AGENTE = 'FabricaDeConteudo/1.0 (robo que baixa imagens de dominio publico com credito)';
-const LARGURA_MAX = 3000;   // imagem maior que isso vem reduzida (sobra para a câmera andar no 4K, sem pesar)
+// O Wikimedia pede que todo robô se identifique; com WIKIMEDIA_CONTATO (um e-mail ou site) ele confia mais no pedido
+const AGENTE = 'FabricaDeConteudo/1.0 (robo que baixa imagens de dominio publico com credito'
+  + (process.env.WIKIMEDIA_CONTATO ? '; ' + process.env.WIKIMEDIA_CONTATO : '') + ')';
+// O Wikimedia recusa (erro 429) robô que baixa a imagem ORIGINAL ou numa largura fora do padrão: ele pede
+// miniaturas nas larguras-padrão. Usamos a maior que não passe da largura da original.
+const LARGURAS = [3840, 1920, 1280, 960, 500];
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+
+// pede com calma: se o Wikimedia disser "muitos pedidos" (429), espera e tenta de novo (até 3 vezes)
+async function pedir(url) {
+  for (let t = 1; ; t++) {
+    const r = await fetch(url, { headers: { 'User-Agent': AGENTE } });
+    if (r.status !== 429 || t >= 3) return r;
+    const espera = Math.min(60, Number(r.headers.get('retry-after')) || 10 * t);
+    await dormir(espera * 1000);
+  }
+}
 
 function lerAcervo(dirCanal) {
   const arq = path.join(dirCanal, 'acervo', 'acervo.json');
@@ -28,17 +42,22 @@ function tituloCommons(origem) {
 
 async function baixarDoCommons(item, destino) {
   const titulo = tituloCommons(item.origem);
-  const api = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url'
-    + `&iiurlwidth=${LARGURA_MAX}&titles=` + encodeURIComponent(titulo);
-  const r = await fetch(api, { headers: { 'User-Agent': AGENTE } });
+  const consulta = largura => 'https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size'
+    + (largura ? `&iiurlwidth=${largura}` : '') + '&titles=' + encodeURIComponent(titulo);
+  // 1) qual é a largura da original?
+  const r = await pedir(consulta(0));
   if (!r.ok) throw new Error(`Commons respondeu ${r.status} para ${titulo}`);
-  const dados = await r.json();
-  const pagina = Object.values((dados.query || {}).pages || {})[0] || {};
+  const pagina = Object.values(((await r.json()).query || {}).pages || {})[0] || {};
   const info = (pagina.imageinfo || [])[0];
   if (!info) throw new Error(`Commons não achou ${titulo}`);
-  // thumburl só existe quando a original é mais larga que LARGURA_MAX; senão vem a original
-  const url = info.thumburl || info.url;
-  const img = await fetch(url, { headers: { 'User-Agent': AGENTE } });
+  // 2) a maior largura-padrão menor que a original (assim é sempre uma miniatura de verdade, nunca a original)
+  const largura = LARGURAS.find(l => l < info.width) || LARGURAS[LARGURAS.length - 1];
+  const r2 = await pedir(consulta(largura));
+  if (!r2.ok) throw new Error(`Commons respondeu ${r2.status} para ${titulo}`);
+  const info2 = ((Object.values(((await r2.json()).query || {}).pages || {})[0] || {}).imageinfo || [])[0] || {};
+  const url = info2.thumburl;
+  if (!url) throw new Error(`Commons não deu miniatura de ${titulo}`);
+  const img = await pedir(url);
   if (!img.ok) throw new Error(`download falhou (${img.status}): ${url}`);
   fs.mkdirSync(path.dirname(destino), { recursive: true });
   fs.writeFileSync(destino, Buffer.from(await img.arrayBuffer()));
@@ -66,8 +85,7 @@ async function garantirAcervo(ficha, dirFicha, dirCanal, log = console.log) {
     const item = path.dirname(caminho) === pastaAcervo && acervo.find(a => a.arquivo === path.basename(caminho));
     if (!item) { faltas.push(`${arq} (cena ${c.id}) não está no acervo.json do canal`); continue; }
     try {
-      await garantirItem(item, dirCanal);
-      log('baixada do acervo: ' + item.arquivo);
+      if (await garantirItem(item, dirCanal)) { log('baixada do acervo: ' + item.arquivo); await dormir(2000); }
     } catch (e) { faltas.push(`${item.arquivo}: ${e.message}`); }
   }
   if (faltas.length) throw new Error('imagens que faltam:\n- ' + faltas.join('\n- '));
@@ -79,7 +97,7 @@ async function principal() {
   if (iC >= 0) {
     const dirCanal = path.join(RAIZ, 'canais', args[iC + 1]);
     let n = 0;
-    for (const item of lerAcervo(dirCanal)) if (await garantirItem(item, dirCanal)) { n++; console.log('baixada: ' + item.arquivo); }
+    for (const item of lerAcervo(dirCanal)) if (await garantirItem(item, dirCanal)) { n++; console.log('baixada: ' + item.arquivo); await dormir(2000); }
     console.log(n ? `${n} imagem(ns) baixada(s)` : 'nada a baixar: o acervo já está completo');
     return;
   }

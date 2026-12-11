@@ -6,12 +6,16 @@ nome: "Arquivo Vivo"
 frase: "Um documento da história do Brasil por dia."
 idioma: pt-BR
 
-# Voz do protótipo: Edge (grátis, sem chave). Só para teste interno: os termos do Edge não deixam claro
-# o uso comercial. Decisão do Igor (11/12): a voz de verdade será o Gemini TTS (ainda falta ligar no motor).
+# Voz: Gemini TTS (decisão do Igor, 11/12/2026). Precisa da chave GEMINI_API_KEY (GitHub Secrets / máquina da Oracle);
+# sem ela o motor usa a voz de teste do Edge, que não pode ir para publicação.
+# O horário de cada palavra vem do faster-whisper (motor/alinhar.py), porque o Gemini não informa.
+# Nome da voz PROVISÓRIO: falta o Igor ouvir amostras e escolher (o Giro 60 usa Charon; o ideal é uma voz diferente).
 voz:
-  motor: edge
-  nome: pt-BR-AntonioNeural
-  taxa: "-4%"
+  motor: gemini
+  nome: Charon
+  modelo: gemini-3.1-flash-tts-preview
+  estilo: "Narre em português do Brasil como narrador de documentário de história: voz calma, firme e clara, ritmo pausado, tom de quem conta uma boa história, sem dramatizar. Faça uma pausa clara entre os parágrafos."
+  alinhamento: small   # modelo do faster-whisper (~460 MB, baixado uma vez)
 
 formatos: ["16:9", "9:16"]
 

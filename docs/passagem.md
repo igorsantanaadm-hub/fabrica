@@ -75,7 +75,9 @@ Tudo o que ela precisa saber está aqui e nos arquivos da pasta `fabrica`.
 - **Arquivo Vivo (canal de História):** a lista atualizada está em `docs/historia-estado.md` ("Falta").
   - Feito em 11/12: cenas do kit (vinheta, encerramento, plaquinha dos Shorts), cena muda, efeitos sonoros e o
     download automático do acervo (`motor/acervo.js`).
-  - **Decisão do Igor:** como descobrir o horário de cada palavra com o Gemini TTS (dependência nova).
+  - Feito em 11/12 (2ª parte): voz do Gemini no motor (`motor/voz.js`) + horário das palavras pelo faster-whisper
+    (`motor/alinhar.py`); download do acervo testado de verdade (o Wikimedia só aceita miniaturas em tamanho-padrão).
+  - **Decisão do Igor:** a voz do Gemini do canal, depois de ouvir amostras (precisa da chave GEMINI_API_KEY).
   - O Igor ainda vai criar as contas do canal.
 - **Fábrica:**
   - Já está no GitHub (público: Actions sem limite de minutos). Falta montar o render na nuvem.

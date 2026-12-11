@@ -17,6 +17,7 @@ const FFMPEG = require('ffmpeg-static');
 const FFPROBE = require('ffprobe-static').path;
 const { TIPOS: TIPOS_MOTOR, esc, f2, norm } = require('./cenas');
 const { garantirAcervo } = require('./acervo');
+const { narrarGemini } = require('./voz');
 
 const RAIZ = path.join(__dirname, '..');
 const FORMATOS = { '16:9': { L: 1920, A: 1080, res: 'landscape' }, '9:16': { L: 1080, A: 1920, res: 'portrait' } };
@@ -56,9 +57,23 @@ function carregarCanal(id) {
   return { conf, dir, tipos: Object.assign({}, TIPOS_MOTOR, proprio.TIPOS || {}), css: proprio.css || (() => ''), sobre: proprio.sobre || null };
 }
 
-// ------------------------------------------------------------------ 2. narração (Edge, com cache)
-function narrar(ficha, canal, pasta) {
+// ------------------------------------------------------------------ 2. narração (com cache)
+// voz.motor no canal.yml: "gemini" (a voz de verdade) ou "edge" (teste interno). Sem a chave GEMINI_API_KEY, usa o Edge.
+async function narrar(ficha, canal, pasta) {
   const voz = canal.voz || {};
+  if (voz.motor === 'gemini') {
+    if (process.env.GEMINI_API_KEY) {
+      const comFala = ficha.cenas.filter(c => String(c.fala || '').trim());
+      const vozes = await narrarGemini(comFala, voz, pasta, log);
+      let k = 0;
+      return ficha.cenas.map(c => (String(c.fala || '').trim() ? vozes[k++] : null));
+    }
+    log('⚠️ sem GEMINI_API_KEY: narrando com a voz de teste (Edge), que NÃO pode ir para publicação');
+  }
+  return narrarEdge(ficha, voz, pasta);
+}
+function narrarEdge(ficha, voz, pasta) {
+  voz = voz.motor === 'edge' ? voz : { nome: 'pt-BR-AntonioNeural', taxa: '-4%' };   // a voz do Gemini não serve ao Edge
   // cena muda (sem fala) não vai para a narração: fica null na lista
   const itens = ficha.cenas.map(c => {
     const texto = String(c.fala || '').trim();
@@ -71,7 +86,7 @@ function narrar(ficha, canal, pasta) {
     fs.mkdirSync(pasta, { recursive: true });
     const pedido = path.join(pasta, 'pedido.json');
     fs.writeFileSync(pedido, JSON.stringify({ voz: voz.nome || 'pt-BR-AntonioNeural', taxa: voz.taxa || '+0%', itens: comFala }));
-    execFileSync('python', [path.join(__dirname, 'narrar.py'), pedido], { stdio: ['ignore', 'pipe', 'inherit'], timeout: 600000 });
+    execFileSync(process.platform === 'win32' ? 'python' : 'python3', [path.join(__dirname, 'narrar.py'), pedido], { stdio: ['ignore', 'pipe', 'inherit'], timeout: 600000 });
   }
   return itens.map(it => it && ({ arquivo: it.saida, segundos: duracao(it.saida), palavras: JSON.parse(fs.readFileSync(it.saida + '.json', 'utf8')) }));
 }
@@ -339,8 +354,8 @@ async function principal() {
   // imagens não ficam no Git: o que faltar é baixado de novo pela origem anotada no acervo.json
   await garantirAcervo(ficha, path.dirname(path.resolve(arqFicha)), pacote.dir, log);
 
-  log('narrando ' + ficha.cenas.filter(c => String(c.fala || '').trim()).length + ' cenas (' + (canal.voz || {}).nome + ')');
-  const vozes = narrar(ficha, canal, path.join(RAIZ, 'cache', 'voz'));
+  log('narrando ' + ficha.cenas.filter(c => String(c.fala || '').trim()).length + ' cenas (' + ((canal.voz || {}).motor || 'edge') + ')');
+  const vozes = await narrar(ficha, canal, path.join(RAIZ, 'cache', 'voz'));
   const linha = linhaDoTempo(ficha, vozes);
   log('duração total: ' + linha.total.toFixed(1) + ' s');
   misturarAudio(linha, pacote, path.join(saidaDir, 'audio.m4a'));
