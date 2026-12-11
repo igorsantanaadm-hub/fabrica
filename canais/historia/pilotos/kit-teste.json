@@ -1,0 +1,13 @@
+{
+  "versao": 1,
+  "id": "AV-kit-teste",
+  "canal": "historia",
+  "documento": 1,
+  "titulo": "Teste do kit visual (vinheta e encerramento, sem voz)",
+  "nota": "Só para conferir o kit visual aprovado em 11/12/2026. As cenas são mudas, então não precisa de narração.",
+  "fontes": [],
+  "cenas": [
+    { "id": "vinheta", "tipo": "abertura", "min_segundos": 2.8 },
+    { "id": "fim", "tipo": "encerramento", "min_segundos": 8 }
+  ]
+}

@@ -1,15 +1,21 @@
-# Pacote do canal de História (protótipo, 08/12/2026).
-# O motor não sabe nada de História: tudo o que é "cara" do canal mora aqui.
+# Pacote do canal Arquivo Vivo (História). Começou em 08/12/2026; nome e kit visual decididos em 11/12/2026.
+# O motor não sabe nada de História: tudo o que é "cara" do canal mora aqui (e as cenas próprias em cenas.js).
+# A pasta continua "historia" para não quebrar os caminhos das fichas.
 id: historia
-nome: "História (nome provisório)"
+nome: "Arquivo Vivo"
+frase: "Um documento da história do Brasil por dia."
 idioma: pt-BR
 
-# Voz do protótipo: Edge (grátis, sem chave). Só para teste interno: os termos do Edge não deixam claro
-# o uso comercial. Antes de publicar, trocar por Kokoro, Gemini TTS ou outra voz liberada.
+# Voz: Gemini TTS (decisão do Igor, 11/12/2026). Precisa da chave GEMINI_API_KEY (GitHub Secrets / máquina da Oracle);
+# sem ela o motor usa a voz de teste do Edge, que não pode ir para publicação.
+# O horário de cada palavra vem do faster-whisper (motor/alinhar.py), porque o Gemini não informa.
+# Nome da voz PROVISÓRIO: falta o Igor ouvir amostras e escolher (o Giro 60 usa Charon; o ideal é uma voz diferente).
 voz:
-  motor: edge
-  nome: pt-BR-AntonioNeural
-  taxa: "-4%"
+  motor: gemini
+  nome: Charon
+  modelo: gemini-3.1-flash-tts-preview
+  estilo: "Narre em português do Brasil como narrador de documentário de história: voz calma, firme e clara, ritmo pausado, tom de quem conta uma boa história, sem dramatizar. Faça uma pausa clara entre os parágrafos."
+  alinhamento: small   # modelo do faster-whisper (~460 MB, baixado uma vez)
 
 formatos: ["16:9", "9:16"]
 
@@ -19,6 +25,8 @@ legenda:
   "9:16": karaoke
 
 # Trilha do protótipo: um acorde ambiente gerado na hora pelo FFmpeg (sem direito autoral de ninguém).
+# Decisão do Igor (11/12): música de época em domínio público (gravação CC0, ex.: Musopen e Wikimedia Commons),
+# e Kevin MacLeod (licença CC BY, crédito na descrição) para tensão. Sem Pixabay e sem música de IA.
 trilha: ambiente
 
 estilo:
@@ -30,9 +38,10 @@ estilo:
   mar: "#1B262C"
   fonte_titulo: "Playfair Display"
   fonte_texto: "Inter"
+  fontes_extra: ["Playfair+Display:ital,wght@1,500;1,700"]   # itálico de verdade ("Vivo" no logo)
 
-# Cardápio de cenas que este canal usa
-cenas: [titulo, foto, mapa, linha_do_tempo, numero, texto]
+# Cardápio de cenas que este canal usa (abertura e encerramento são do kit visual, em cenas.js)
+cenas: [abertura, titulo, foto, mapa, linha_do_tempo, numero, texto, encerramento]
 
 # Regras editoriais (para o roteirista e o revisor; o motor não lê)
 editorial:

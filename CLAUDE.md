@@ -24,4 +24,10 @@ comentado em português, e pergunte antes de qualquer serviço, conta ou depend�
 ## Como rodar
 `node motor/producao.js canais/historia/pilotos/1808-teste.json` → `saida/<id>/<id>-16x9.mp4` e `-9x16.mp4`.
 `--sem-render` só monta o HTML (para olhar no navegador); `--rascunho` renderiza rápido em qualidade baixa.
-Precisa de Node 22+ e Python com `edge-tts` (voz do protótipo, só uso interno).
+Imagens do acervo não ficam no Git: antes de montar, o motor baixa o que faltar pela origem do `acervo.json`
+(`motor/acervo.js`; sozinho: `node motor/acervo.js --canal historia`).
+Kit visual do Arquivo Vivo sem voz: `node motor/producao.js canais/historia/pilotos/kit-teste.json --sem-render`.
+Precisa de Node 22+, FFmpeg e Python com `pip install -r requirements.txt` (faster-whisper e edge-tts).
+Voz: com a chave `GEMINI_API_KEY` no ambiente, narra com o Gemini TTS (`motor/voz.js`) e descobre o horário de cada
+palavra com o faster-whisper (`motor/alinhar.py`; o modelo de ~460 MB é baixado na primeira vez). Sem a chave, usa
+a voz de teste do Edge, que não pode ir para publicação.
