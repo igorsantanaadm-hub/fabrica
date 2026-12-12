@@ -22,8 +22,10 @@ const APOIO = `if(!window.G){window.G={
 };}\n`;
 
 // entrada (faixa vermelha que varre a tela) e saída rápida: corte de telejornal, não fade de documentário
+// A 1ª cena do vídeo começa acesa: o quadro 0 é a capa e nunca pode ser preto.
 function entradaSaida(c) {
-  return `tl.fromTo('#${c.id}',{opacity:0},{opacity:1,duration:0.12,ease:'none'},${f2(c.ini)});\n`
+  return (c.primeira ? `tl.set('#${c.id}',{opacity:1},${f2(c.ini)});\n`
+    : `tl.fromTo('#${c.id}',{opacity:0},{opacity:1,duration:0.12,ease:'none'},${f2(c.ini)});\n`)
     + `tl.to('#${c.id}',{opacity:0,duration:0.2,ease:'power1.in'},${f2(c.ini + c.dur - 0.2)});\n`
     + `tl.fromTo('#${c.id}-wipe',{x:-1700},{x:1500,duration:0.55,ease:'power2.inOut'},${f2(c.ini)});\n`;
 }

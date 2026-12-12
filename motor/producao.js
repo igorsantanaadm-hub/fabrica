@@ -6,7 +6,8 @@
 //
 // Passos: 1) lê a ficha e o pacote do canal  2) narra cada cena (com horário de cada palavra)
 //         3) calcula a linha do tempo  4) mistura voz + trilha  5) monta um projeto HyperFrames por formato
-//         6) renderiza cada formato em MP4 (saida/<id>/<id>-<formato>.mp4)
+//         6) confere o projeto (área segura do 9:16, movimento mínimo)  7) renderiza cada formato em MP4 (saida/<id>/<id>-<formato>.mp4)
+//         8) confere o vídeo pronto (motor/conferir.js)
 // A mesma ficha gera o horizontal e o vertical: nada é refeito à mão, só o enquadramento muda.
 const fs = require('fs');
 const path = require('path');
@@ -15,7 +16,8 @@ const { execFileSync } = require('child_process');
 const yaml = require('js-yaml');
 const FFMPEG = require('ffmpeg-static');
 const FFPROBE = require('ffprobe-static').path;
-const { TIPOS: TIPOS_MOTOR, esc, f2, norm } = require('./cenas');
+const { TIPOS: TIPOS_MOTOR, AREA_SEGURA, esc, f2, norm } = require('./cenas');
+const { conferirVideo, conferirProjeto } = require('./conferir');
 
 const RAIZ = path.join(__dirname, '..');
 const FORMATOS = { '16:9': { L: 1920, A: 1080, res: 'landscape' }, '9:16': { L: 1080, A: 1920, res: 'portrait' } };
@@ -156,16 +158,67 @@ function htmlLegenda(trechos, modo, est, vertical) {
   return { html, js };
 }
 
+// ------------------------------------------------------------------ 5b. movimento mínimo (nenhum trecho parado)
+// Nos outros robôs havia cartões parados por 20 s. Aqui o motor lê as animações de cada cena (o que entra, acende,
+// conta ou se desenha) e acha os buracos sem nada novo. O zoom lento que dura a cena inteira não conta: em cena
+// longa ele fica lento demais para ser percebido. Em cada buraco de BURACO_MAX segundos ou mais, entra uma "batida":
+// um reflexo dourado suave que atravessa a tela (não mexe em texto nenhum, então a área segura continua valendo).
+// A conferência (motor/conferir.js) mede o resultado de verdade e reprova trechos parados por 5 s ou mais.
+const BURACO_MAX = 4;      // segundos sem nada novo antes de o motor pôr uma batida (folga sob o limite de 5 s)
+const LONGA = 3;           // animação mais longa que isto é "câmera lenta" e não conta como novidade
+
+// Instantes em que algo novo acontece na cena, lidos das linhas de animação (tl.to/fromTo/set..., posição no fim)
+function momentosDeMudanca(js, ini, dur) {
+  const t = [ini, ini + dur];
+  for (const linha of js.split('\n')) {
+    const m = linha.match(/^tl\.(?:to|from|fromTo|set)\(.*,\s*(-?[\d.]+)\);\s*$/);
+    if (!m) continue;
+    const p0 = Number(m[1]);
+    const kf = linha.match(/keyframes:(\[.*?\])\}/);
+    if (kf) {   // animação em etapas (rota do mapa, barra da linha do tempo): cada etapa é uma novidade
+      let acc = p0; t.push(acc);
+      for (const d of kf[1].matchAll(/"?duration"?\s*:\s*([\d.]+)/g)) { acc += Number(d[1]); t.push(+acc.toFixed(3)); }
+      continue;
+    }
+    const d = linha.match(/duration:\s*([\d.]+)/);
+    const duracao = d ? Number(d[1]) : 0;
+    if (duracao >= LONGA) continue;          // câmera lenta da cena inteira
+    t.push(p0, p0 + duracao);
+  }
+  return t.filter(x => x >= ini - 1e-6 && x <= ini + dur + 1e-6).sort((a, b) => a - b);
+}
+
+// Onde pôr as batidas: dentro de cada buraco ≥ BURACO_MAX, uma a cada ~3,5 s. `out.maiorBuraco` = o buraco maior (s).
+function batidasDeMovimento(momentos) {
+  const out = [];
+  out.maiorBuraco = 0;
+  for (let i = 1; i < momentos.length; i++) {
+    const a = momentos[i - 1], b = momentos[i];
+    out.maiorBuraco = Math.max(out.maiorBuraco, b - a);
+    if (b - a < BURACO_MAX) continue;
+    for (let t = a + 3.5; t < b - 1.2; t += 3.5) out.push(+t.toFixed(2));
+  }
+  return out;
+}
+
+const rgba = (hex, a) => { const h = String(hex || '#D4AF37').replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+
 // ------------------------------------------------------------------ 6. montar o projeto HyperFrames de um formato
 function css(est, F, vertical) {
   const tit = `'${est.fonte_titulo}', Georgia, serif`, txt = `'${est.fonte_texto}', Arial, sans-serif`;
+  // No vertical, o miolo das cenas fica dentro da área segura (motor/cenas.js → AREA_SEGURA) e acaba em S.miolo,
+  // deixando a faixa de baixo da área segura para a legenda palavra por palavra.
+  const S = AREA_SEGURA['9:16'];
   return `*{margin:0;padding:0;box-sizing:border-box}
 html,body{width:${F.L}px;height:${F.A}px;overflow:hidden;background:#000}
 #root{position:relative;width:${F.L}px;height:${F.A}px;overflow:hidden;background:${est.fundo};color:${est.pergaminho};font-family:${txt}}
 .cena{position:absolute;inset:0;overflow:hidden;background:${est.fundo}}
 .papel{position:absolute;inset:-10%;background:radial-gradient(ellipse at 50% 42%, rgba(212,175,55,.16), transparent 58%),radial-gradient(ellipse at 50% 120%, rgba(178,58,39,.10), transparent 60%),${est.fundo}}
 .grade-fundo{position:absolute;inset:0;opacity:.07;background-image:linear-gradient(${est.pergaminho} 1px,transparent 1px),linear-gradient(90deg,${est.pergaminho} 1px,transparent 1px);background-size:120px 120px}
-.centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 60px;${vertical ? 'padding-bottom:260px;' : ''}perspective:900px}
+.centro{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;perspective:900px;${vertical
+  ? `top:${S.y0}px;bottom:${F.A - S.miolo}px;left:${S.x0}px;right:${F.L - S.x1}px`
+  : 'inset:0;padding:0 60px'}}
 .ano{font-family:${tit};font-weight:900;color:${est.ouro};line-height:1;letter-spacing:.04em;text-shadow:0 10px 40px rgba(0,0,0,.6)}
 .letra{display:inline-block}
 .ano,.numero,.tl-data,.mapa-nome{font-variant-numeric:lining-nums}
@@ -202,12 +255,14 @@ html,body{width:${F.L}px;height:${F.A}px;overflow:hidden;background:#000}
 .mapa-rotulo{position:absolute;font-size:${vertical ? 30 : 26}px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;background:rgba(18,15,11,.7);padding:8px 16px}
 .leg{position:absolute;left:0;right:0;text-align:center;visibility:hidden;opacity:0;color:#fff;font-weight:700;z-index:20}
 .leg.linha{bottom:58px;font-size:42px;text-shadow:0 2px 4px #000,0 0 18px rgba(0,0,0,.9)}
-.leg.karaoke{top:1340px;font-size:76px;line-height:1.08;padding:0 70px;text-shadow:0 4px 0 #000,0 0 26px rgba(0,0,0,.95);-webkit-text-stroke:2px #000;paint-order:stroke fill}
+.leg.karaoke{bottom:${F.A - S.y1 + 18}px;left:${S.x0}px;right:${F.L - S.x1}px;font-size:76px;line-height:1.08;padding:0 10px;text-shadow:0 4px 0 #000,0 0 26px rgba(0,0,0,.95);-webkit-text-stroke:2px #000;paint-order:stroke fill}
 .leg span{display:inline-block}
 .grao{position:absolute;inset:-60px;z-index:30;pointer-events:none;opacity:.10;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>")}
+.reflexo{position:absolute;top:-25%;bottom:-25%;left:0;width:45%;z-index:6;pointer-events:none;mix-blend-mode:screen;transform:translateX(-200%);background:linear-gradient(90deg,transparent,${rgba(est.ouro, 0.24)} 50%,transparent)}
 .vinheta{position:absolute;inset:0;z-index:29;pointer-events:none;background:radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0,0,0,.45) 100%)}`;
 }
 
+const avisados = new Set();   // cenas que já geraram aviso de movimento nesta execução
 function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
   const canal = pacote.conf, TIPOS = pacote.tipos;
   const F = FORMATOS[formato], vertical = F.A > F.L, est = canal.estilo || {};
@@ -220,7 +275,7 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
   linha.cenas.forEach((lc, i) => {
     const id = 'c' + (i + 1) + '-' + lc.cena.id.replace(/[^\w]/g, '');
     const c = { cena: lc.cena, id, ini: lc.ini, dur: lc.dur, fala: lc.fala, palavras: lc.palavras, L: F.L, A: F.A, vertical, est,
-      indice: i, total: linha.cenas.length, dirFicha, dirCanal: pacote.dir, canal };
+      indice: i, total: linha.cenas.length, primeira: i === 0, dirFicha, dirCanal: pacote.dir, canal };
     // qualquer cena com imagem (dados.arquivo) leva a imagem para dentro do projeto
     if (lc.cena.dados && lc.cena.dados.arquivo) {
       const orig = path.resolve(dirFicha, lc.cena.dados.arquivo);
@@ -230,6 +285,17 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
       c.img = { src: nome, w, h };
     }
     const r = TIPOS[lc.cena.tipo](c);
+    // movimento mínimo: batidas nos buracos sem novidade (e aviso, porque a ficha pediu algo parado demais)
+    const batidas = batidasDeMovimento(momentosDeMudanca(r.js, lc.ini, lc.dur));
+    batidas.forEach((t, k) => {
+      r.html += `<div class="reflexo" id="${id}-rf${k}"></div>`;
+      r.js += `tl.fromTo('#${id}-rf${k}',{x:${-Math.round(F.L * 0.75)},skewX:-14},{x:${Math.round(F.L * 1.3)},duration:1.6,ease:'power1.inOut'},${f2(t)});\n`;
+    });
+    if (batidas.length && !avisados.has(lc.cena.id)) {   // avisa uma vez por cena (não uma por formato)
+      avisados.add(lc.cena.id);
+      log(`⚠️  cena ${lc.cena.id} (${lc.cena.tipo}): fica ${batidas.maiorBuraco.toFixed(1)} s sem nada novo na tela; o motor pôs ` +
+        `${batidas.length} reflexo(s) dourado(s) para não ficar parada. Se for a ficha (min_segundos, fala longa), melhor dividir a cena ou acrescentar um elemento.`);
+    }
     cenasHtml += `<div id="${id}" class="cena clip" data-start="${f2(lc.ini)}" data-duration="${f2(lc.dur)}">${r.html}</div>\n`;
     js += `// ${lc.cena.id} (${lc.cena.tipo})\n` + r.js;
   });
@@ -284,7 +350,7 @@ function renderizar(pasta, saida, rascunho) {
 }
 
 // ------------------------------------------------------------------ principal
-function principal() {
+async function principal() {
   const args = process.argv.slice(2);
   const arqFicha = args.find(a => !a.startsWith('--'));
   if (!arqFicha) { console.log('uso: node motor/producao.js <ficha.json> [--formatos 16:9,9:16] [--rascunho] [--sem-render]'); process.exit(1); }
@@ -295,6 +361,7 @@ function principal() {
   const formatos = iF >= 0 ? args[iF + 1].split(',') : (canal.formatos || ['16:9']);
   formatos.forEach(f => { if (!FORMATOS[f]) throw new Error('formato desconhecido: ' + f); });
   const saidaDir = path.join(RAIZ, 'saida', ficha.id);
+  let conferenciaOk = true;
   fs.mkdirSync(saidaDir, { recursive: true });
 
   log('narrando ' + ficha.cenas.length + ' cenas (' + (canal.voz || {}).nome + ')');
@@ -306,16 +373,21 @@ function principal() {
     const nome = fmt.replace(':', 'x');
     const pasta = path.join(saidaDir, nome);
     montarProjeto(ficha, pacote, linha, fmt, pasta, path.dirname(path.resolve(arqFicha)));
+    // área segura (9:16) e movimento mínimo: confere o projeto antes do render (rápido; o render é que demora)
+    if (!(await conferirProjeto(pasta, fmt)).every(r => r.ok)) conferenciaOk = false;
     if (args.includes('--sem-render')) { log('projeto ' + fmt + ' montado em ' + pasta); continue; }
     const mp4 = path.join(saidaDir, ficha.id + '-' + nome + '.mp4');
     log('renderizando ' + fmt + '…');
     const t0 = Date.now();
     renderizar(pasta, mp4, args.includes('--rascunho'));
     log(fmt + ' pronto em ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s: ' + mp4);
+    if (!conferirVideo(mp4)) conferenciaOk = false;
   }
+  // o vídeo fica salvo mesmo com conferência falhando, mas o comando termina com erro para ninguém publicar sem ver
+  if (!conferenciaOk) { console.error('❌ a conferência automática achou problema (veja as linhas ❌ acima)'); process.exitCode = 1; }
 }
 
 if (require.main === module) {
-  try { principal(); } catch (e) { console.error('❌ ' + e.message); process.exit(1); }
+  principal().catch(e => { console.error('❌ ' + e.message); process.exit(1); });
 }
-module.exports = { validarFicha, linhaDoTempo, trechosDeLegenda, palavrasEscritas, FORMATOS };
+module.exports = { momentosDeMudanca, batidasDeMovimento, validarFicha, linhaDoTempo, trechosDeLegenda, palavrasEscritas, montarProjeto, carregarCanal, FORMATOS };
