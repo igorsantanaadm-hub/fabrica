@@ -4,11 +4,14 @@
 // Cada conferência devolve { nome, ok, detalhe }. Se alguma falhar, o comando termina com erro (código 1).
 //
 // Conferências de hoje:
-//   1. quadro 0 não é preto (o quadro 0 vira a capa nas redes antes do play)
+//   1. quadro 0 não é preto (o quadro 0 vira a capa nas redes antes do play)      → no MP4
+//   2. nenhum texto fora da área segura do 9:16 (legenda, crédito, número, data)  → no projeto HTML, antes do render
+// A 2 também roda à parte:  node motor/conferir.js --area saida/H-1808-teste/9x16
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const FFMPEG = require('ffmpeg-static');
+const { AREA_SEGURA } = require('./cenas');
 
 // Limites do quadro 0. O brilho vai de 16 (preto) a 235 (branco) no padrão de vídeo.
 // - BRILHO_MAX_MIN: o ponto mais claro do quadro tem de passar disso (há texto ou imagem visível).
@@ -38,6 +41,99 @@ function quadroZero(mp4) {
     detalhe: `brilho médio ${b.medio.toFixed(0)} (mín. ${QUADRO0.BRILHO_MEDIO_MIN}), máximo ${b.max.toFixed(0)} (mín. ${QUADRO0.BRILHO_MAX_MIN})` };
 }
 
+// ------------------------------------------------------------------ 2. área segura do 9:16
+// Abre o projeto HTML num navegador invisível (o mesmo Chrome que o HyperFrames usa para renderizar), avança o
+// vídeo de meio em meio segundo e mede onde está cada texto visível. Texto que sai da área segura é reprovado.
+const TOLERANCIA = 4;          // px de folga (sombra e borda das letras)
+const PASSO = 0.5;             // de quanto em quanto tempo olha a tela (segundos)
+
+// Caminho do Chrome que o HyperFrames usa (o mesmo do render; ele baixa sozinho se faltar)
+function caminhoDoNavegador() {
+  const pkg = require('hyperframes/package.json');
+  const bin = path.join(path.dirname(require.resolve('hyperframes/package.json')), typeof pkg.bin === 'string' ? pkg.bin : pkg.bin.hyperframes);
+  const saida = execFileSync(process.execPath, [bin, 'browser', 'path'], { encoding: 'utf8', env: Object.assign({}, process.env, { HYPERFRAMES_SKIP_SKILLS: '1' }) });
+  return saida.trim().split(/\r?\n/).pop().trim();
+}
+
+// Quanto um retângulo (texto medido na tela) passa da área. 0 = está dentro.
+function foraDaArea(r, a, tol = TOLERANCIA) {
+  return Math.max(0, a.x0 - r.x0 - tol, r.x1 - a.x1 - tol, a.y0 - r.y0 - tol, r.y1 - a.y1 - tol);
+}
+
+// Roda DENTRO da página: lista os textos visíveis agora, com o retângulo de cada um.
+// "Visível" = não escondido e com opacidade somada (dela e dos pais) acima de 0,3 (ignora o meio de um fade).
+function textosVisiveisNaPagina() {
+  const raiz = document.getElementById('root');
+  const L = raiz.clientWidth, A = raiz.clientHeight;
+  const out = [];
+  const andar = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+  for (let n = andar.nextNode(); n; n = andar.nextNode()) {
+    const txt = n.textContent.trim();
+    if (!txt) continue;
+    const el = n.parentElement;
+    let op = 1, oculto = false, cena = '', legenda = false;
+    for (let e = el; e && e !== raiz.parentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.display === 'none' || cs.visibility === 'hidden') { oculto = true; break; }
+      op *= Number(cs.opacity);
+      if (!cena && e.classList && e.classList.contains('cena')) cena = e.id;
+      if (e.classList && e.classList.contains('leg')) legenda = true;
+    }
+    if (oculto || op < 0.3) continue;
+    const g = document.createRange(); g.selectNodeContents(n);
+    const r = g.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    if (r.right < 0 || r.bottom < 0 || r.left > L || r.top > A) continue;   // fora da tela (entrando/saindo)
+    // grupo: a legenda inteira vira um aviso só; o resto, um aviso por texto de cada cena
+    const grupo = legenda ? 'legenda' : (cena || 'tela') + ' · "' + txt.slice(0, 40) + '"';
+    out.push({ grupo, texto: txt.slice(0, 40), cena, x0: r.left, x1: r.right, y0: r.top, y1: r.bottom });
+  }
+  return out;
+}
+
+async function conferirAreaSegura(pastaProjeto, formato = '9:16', { imprimir = true } = {}) {
+  const area = AREA_SEGURA[formato];
+  const nome = 'textos dentro da área segura do ' + formato;
+  if (!area) return { nome, ok: true, detalhe: 'sem área segura definida para ' + formato };
+  const puppeteer = require('puppeteer-core');
+  const navegador = await puppeteer.launch({ executablePath: caminhoDoNavegador(), headless: true,
+    args: ['--no-sandbox', '--allow-file-access-from-files', '--autoplay-policy=no-user-gesture-required'] });
+  const problemas = new Map();   // um aviso por texto: primeiro e último instante em que ficou fora
+  try {
+    const pag = await navegador.newPage();
+    const html = path.resolve(pastaProjeto, 'index.html');
+    const m = fs.readFileSync(html, 'utf8').match(/data-width="(\d+)" data-height="(\d+)"/);
+    await pag.setViewport({ width: m ? +m[1] : 1080, height: m ? +m[2] : 1920 });
+    await pag.goto(require('url').pathToFileURL(html).href, { waitUntil: 'load', timeout: 60000 });
+    await pag.waitForFunction(() => !!(window.__timelines && window.__timelines.main), { timeout: 30000, polling: 200 });
+    // (as funções abaixo não devolvem nada de propósito: devolver o objeto da animação ou das fontes trava o puppeteer)
+    await pag.evaluate(async () => { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 8000))]); });
+    const T = await pag.evaluate(() => window.__timelines.main.duration());
+    for (let t = 0; t <= T + 1e-6; t += PASSO) {
+      await pag.evaluate(s => { window.__timelines.main.seek(s, false); }, t);
+      const textos = await pag.evaluate(textosVisiveisNaPagina);
+      for (const r of textos) {
+        const passa = foraDaArea(r, area);
+        if (!passa) continue;
+        const p = problemas.get(r.grupo) || { grupo: r.grupo, de: t, ate: t, passa: 0, n: 0, x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+        p.ate = t; p.passa = Math.max(p.passa, passa); p.n++;
+        p.x0 = Math.min(p.x0, r.x0); p.x1 = Math.max(p.x1, r.x1); p.y0 = Math.min(p.y0, r.y0); p.y1 = Math.max(p.y1, r.y1);
+        problemas.set(r.grupo, p);
+      }
+    }
+  } finally { await navegador.close(); }
+  const lista = [...problemas.values()];
+  const res = { nome, ok: !lista.length, problemas: lista,
+    detalhe: lista.length ? lista.length + ' texto(s) fora da área' : 'nenhum texto fora (área ' + area.x0 + '–' + area.x1 + ' × ' + area.y0 + '–' + area.y1 + ' px)' };
+  if (imprimir) {
+    console.log('conferência do projeto ' + formato + ':');
+    console.log('  ' + (res.ok ? '✅' : '❌') + ' ' + res.nome + ' — ' + res.detalhe);
+    lista.forEach(p => console.log(`     ❌ ${p.grupo} (${p.de.toFixed(1)}–${p.ate.toFixed(1)} s): ` +
+      `ocupa x ${p.x0.toFixed(0)}–${p.x1.toFixed(0)}, y ${p.y0.toFixed(0)}–${p.y1.toFixed(0)} (passa ${p.passa.toFixed(0)} px)`));
+  }
+  return res;
+}
+
 // Roda todas as conferências num vídeo e imprime o resultado. Devolve true se tudo passou.
 function conferirVideo(mp4, { salvarCapa = true, imprimir = true } = {}) {
   const resultados = [quadroZero(mp4)];
@@ -49,14 +145,20 @@ function conferirVideo(mp4, { salvarCapa = true, imprimir = true } = {}) {
   return resultados.every(r => r.ok);
 }
 
-if (require.main === module) {
-  const arqs = process.argv.slice(2);
-  if (!arqs.length) { console.log('uso: node motor/conferir.js <video.mp4> [outro.mp4 ...]'); process.exit(1); }
+if (require.main === module) (async () => {
+  const args = process.argv.slice(2);
+  if (args[0] === '--area') {   // conferir a área segura de um projeto montado (pasta com index.html)
+    if (!args[1]) { console.log('uso: node motor/conferir.js --area <pasta do projeto 9x16>'); process.exit(1); }
+    const r = await conferirAreaSegura(args[1]);
+    process.exit(r.ok ? 0 : 1);
+  }
+  const arqs = args;
+  if (!arqs.length) { console.log('uso: node motor/conferir.js <video.mp4> [outro.mp4 ...]  |  --area <pasta do projeto 9x16>'); process.exit(1); }
   let tudoOk = true;
   for (const a of arqs) {
     if (!fs.existsSync(a)) { console.log('❌ não achei ' + a); tudoOk = false; continue; }
     if (!conferirVideo(a)) tudoOk = false;
   }
   process.exit(tudoOk ? 0 : 1);
-}
-module.exports = { conferirVideo, quadroZero, brilhoDoQuadro, QUADRO0 };
+})().catch(e => { console.error('❌ ' + e.message); process.exit(1); });
+module.exports = { conferirVideo, quadroZero, brilhoDoQuadro, QUADRO0, conferirAreaSegura, foraDaArea, caminhoDoNavegador };

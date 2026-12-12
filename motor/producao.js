@@ -6,7 +6,8 @@
 //
 // Passos: 1) lê a ficha e o pacote do canal  2) narra cada cena (com horário de cada palavra)
 //         3) calcula a linha do tempo  4) mistura voz + trilha  5) monta um projeto HyperFrames por formato
-//         6) renderiza cada formato em MP4 (saida/<id>/<id>-<formato>.mp4)  7) confere o vídeo pronto (motor/conferir.js)
+//         6) confere a área segura do 9:16 no projeto  7) renderiza cada formato em MP4 (saida/<id>/<id>-<formato>.mp4)
+//         8) confere o vídeo pronto (motor/conferir.js)
 // A mesma ficha gera o horizontal e o vertical: nada é refeito à mão, só o enquadramento muda.
 const fs = require('fs');
 const path = require('path');
@@ -15,8 +16,8 @@ const { execFileSync } = require('child_process');
 const yaml = require('js-yaml');
 const FFMPEG = require('ffmpeg-static');
 const FFPROBE = require('ffprobe-static').path;
-const { TIPOS: TIPOS_MOTOR, esc, f2, norm } = require('./cenas');
-const { conferirVideo } = require('./conferir');
+const { TIPOS: TIPOS_MOTOR, AREA_SEGURA, esc, f2, norm } = require('./cenas');
+const { conferirVideo, conferirAreaSegura } = require('./conferir');
 
 const RAIZ = path.join(__dirname, '..');
 const FORMATOS = { '16:9': { L: 1920, A: 1080, res: 'landscape' }, '9:16': { L: 1080, A: 1920, res: 'portrait' } };
@@ -160,13 +161,18 @@ function htmlLegenda(trechos, modo, est, vertical) {
 // ------------------------------------------------------------------ 6. montar o projeto HyperFrames de um formato
 function css(est, F, vertical) {
   const tit = `'${est.fonte_titulo}', Georgia, serif`, txt = `'${est.fonte_texto}', Arial, sans-serif`;
+  // No vertical, o miolo das cenas fica dentro da área segura (motor/cenas.js → AREA_SEGURA) e acaba em S.miolo,
+  // deixando a faixa de baixo da área segura para a legenda palavra por palavra.
+  const S = AREA_SEGURA['9:16'];
   return `*{margin:0;padding:0;box-sizing:border-box}
 html,body{width:${F.L}px;height:${F.A}px;overflow:hidden;background:#000}
 #root{position:relative;width:${F.L}px;height:${F.A}px;overflow:hidden;background:${est.fundo};color:${est.pergaminho};font-family:${txt}}
 .cena{position:absolute;inset:0;overflow:hidden;background:${est.fundo}}
 .papel{position:absolute;inset:-10%;background:radial-gradient(ellipse at 50% 42%, rgba(212,175,55,.16), transparent 58%),radial-gradient(ellipse at 50% 120%, rgba(178,58,39,.10), transparent 60%),${est.fundo}}
 .grade-fundo{position:absolute;inset:0;opacity:.07;background-image:linear-gradient(${est.pergaminho} 1px,transparent 1px),linear-gradient(90deg,${est.pergaminho} 1px,transparent 1px);background-size:120px 120px}
-.centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 60px;${vertical ? 'padding-bottom:260px;' : ''}perspective:900px}
+.centro{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;perspective:900px;${vertical
+  ? `top:${S.y0}px;bottom:${F.A - S.miolo}px;left:${S.x0}px;right:${F.L - S.x1}px`
+  : 'inset:0;padding:0 60px'}}
 .ano{font-family:${tit};font-weight:900;color:${est.ouro};line-height:1;letter-spacing:.04em;text-shadow:0 10px 40px rgba(0,0,0,.6)}
 .letra{display:inline-block}
 .ano,.numero,.tl-data,.mapa-nome{font-variant-numeric:lining-nums}
@@ -203,7 +209,7 @@ html,body{width:${F.L}px;height:${F.A}px;overflow:hidden;background:#000}
 .mapa-rotulo{position:absolute;font-size:${vertical ? 30 : 26}px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;background:rgba(18,15,11,.7);padding:8px 16px}
 .leg{position:absolute;left:0;right:0;text-align:center;visibility:hidden;opacity:0;color:#fff;font-weight:700;z-index:20}
 .leg.linha{bottom:58px;font-size:42px;text-shadow:0 2px 4px #000,0 0 18px rgba(0,0,0,.9)}
-.leg.karaoke{top:1340px;font-size:76px;line-height:1.08;padding:0 70px;text-shadow:0 4px 0 #000,0 0 26px rgba(0,0,0,.95);-webkit-text-stroke:2px #000;paint-order:stroke fill}
+.leg.karaoke{bottom:${F.A - S.y1 + 18}px;left:${S.x0}px;right:${F.L - S.x1}px;font-size:76px;line-height:1.08;padding:0 10px;text-shadow:0 4px 0 #000,0 0 26px rgba(0,0,0,.95);-webkit-text-stroke:2px #000;paint-order:stroke fill}
 .leg span{display:inline-block}
 .grao{position:absolute;inset:-60px;z-index:30;pointer-events:none;opacity:.10;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>")}
 .vinheta{position:absolute;inset:0;z-index:29;pointer-events:none;background:radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0,0,0,.45) 100%)}`;
@@ -285,7 +291,7 @@ function renderizar(pasta, saida, rascunho) {
 }
 
 // ------------------------------------------------------------------ principal
-function principal() {
+async function principal() {
   const args = process.argv.slice(2);
   const arqFicha = args.find(a => !a.startsWith('--'));
   if (!arqFicha) { console.log('uso: node motor/producao.js <ficha.json> [--formatos 16:9,9:16] [--rascunho] [--sem-render]'); process.exit(1); }
@@ -308,6 +314,8 @@ function principal() {
     const nome = fmt.replace(':', 'x');
     const pasta = path.join(saidaDir, nome);
     montarProjeto(ficha, pacote, linha, fmt, pasta, path.dirname(path.resolve(arqFicha)));
+    // área segura: confere o projeto antes do render (rápido; o render é que demora)
+    if (AREA_SEGURA[fmt] && !(await conferirAreaSegura(pasta, fmt)).ok) conferenciaOk = false;
     if (args.includes('--sem-render')) { log('projeto ' + fmt + ' montado em ' + pasta); continue; }
     const mp4 = path.join(saidaDir, ficha.id + '-' + nome + '.mp4');
     log('renderizando ' + fmt + '…');
@@ -321,6 +329,6 @@ function principal() {
 }
 
 if (require.main === module) {
-  try { principal(); } catch (e) { console.error('❌ ' + e.message); process.exit(1); }
+  principal().catch(e => { console.error('❌ ' + e.message); process.exit(1); });
 }
-module.exports = { validarFicha, linhaDoTempo, trechosDeLegenda, palavrasEscritas, FORMATOS };
+module.exports = { validarFicha, linhaDoTempo, trechosDeLegenda, palavrasEscritas, montarProjeto, carregarCanal, FORMATOS };
