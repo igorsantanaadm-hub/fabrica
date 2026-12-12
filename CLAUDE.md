@@ -24,7 +24,8 @@ comentado em português, e pergunte antes de qualquer serviço, conta ou depend�
 ## Como rodar
 `node motor/producao.js canais/historia/pilotos/1808-teste.json` → `saida/<id>/<id>-16x9.mp4` e `-9x16.mp4`.
 `--sem-render` só monta o HTML (para olhar no navegador); `--rascunho` renderiza rápido em qualidade baixa.
-A conferência automática (`motor/conferir.js`) checa o projeto 9:16 antes do render (nenhum texto fora da área segura,
-definida em `motor/cenas.js` → `AREA_SEGURA`) e o vídeo pronto (quadro 0 não é preto), e salva a capa
+A conferência automática (`motor/conferir.js`) checa o projeto antes do render (nenhum texto fora da área segura do 9:16,
+definida em `motor/cenas.js` → `AREA_SEGURA`; nenhum trecho parado por 5 s ou mais) e o vídeo pronto (quadro 0 não é
+preto), e salva a capa
 em `saida/<id>/<id>-<formato>-quadro0.png`. Testes: `npm test`.
 Precisa de Node 22+ e Python com `edge-tts` (voz do protótipo, só uso interno).

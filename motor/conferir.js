@@ -6,7 +6,8 @@
 // Conferências de hoje:
 //   1. quadro 0 não é preto (o quadro 0 vira a capa nas redes antes do play)      → no MP4
 //   2. nenhum texto fora da área segura do 9:16 (legenda, crédito, número, data)  → no projeto HTML, antes do render
-// A 2 também roda à parte:  node motor/conferir.js --area saida/H-1808-teste/9x16
+//   3. nenhum trecho de mais de ~5 s sem mudança visual (movimento mínimo)      → no projeto HTML, antes do render
+// A 2 e a 3 também rodam à parte:  node motor/conferir.js --projeto saida/H-1808-teste/9x16
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -91,14 +92,79 @@ function textosVisiveisNaPagina() {
   return out;
 }
 
-async function conferirAreaSegura(pastaProjeto, formato = '9:16', { imprimir = true } = {}) {
+// ------------------------------------------------------------------ 3. movimento mínimo
+// "Parado" = por PARADO_MAX segundos seguidos nada na tela mudou de forma visível. Não contam a legenda falada
+// (muda sempre que há voz), a granulação de filme e a vinheta. Mudança visível = um elemento entra ou sai, muda de
+// texto ou de cor, um traço se desenha, ou algo anda/cresce mais de MOVE_MIN px em relação ao último "quadro de
+// referência" (assim um zoom tão lento que ninguém percebe também conta como parado).
+const PARADO_MAX = 5;          // segundos
+const MOVE_MIN = 12;           // px (≈1% da tela)
+
+// Roda DENTRO da página: uma "foto" do estado de cada elemento (opacidade, caixa, texto, cor, traço).
+function estadoVisualNaPagina() {
+  const raiz = document.getElementById('root');
+  const fora = e => e.closest('.leg, #grao, .vinheta, audio, script, style');
+  const els = raiz.querySelectorAll('*');
+  const out = [];
+  let cena = '';
+  for (let i = 0; i < els.length; i++) {
+    const e = els[i];
+    if (fora(e)) { out.push(null); continue; }
+    let op = 1, oculto = false;
+    for (let a = e; a && a !== raiz.parentElement; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.display === 'none' || cs.visibility === 'hidden') { oculto = true; break; }
+      op *= Number(cs.opacity);
+      if (op < 0.05) break;
+    }
+    if (oculto || op < 0.05) { out.push(null); continue; }
+    if (e.classList.contains('cena') && !cena) cena = e.id;
+    const r = e.getBoundingClientRect();
+    const cs = getComputedStyle(e);
+    let txt = '';
+    for (const n of e.childNodes) if (n.nodeType === 3) txt += n.textContent;
+    out.push([+op.toFixed(2), Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height),
+      txt.trim(), cs.color + cs.backgroundColor + cs.fill, cs.strokeDashoffset || '']);
+  }
+  return { cena, els: out };
+}
+
+// Dois estados diferem de forma visível?
+function mudouVisivel(a, b) {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i], y = b[i];
+    if (!x && !y) continue;
+    if (!x || !y) return true;                                     // entrou ou saiu
+    if (Math.abs(x[0] - y[0]) > 0.15) return true;                 // opacidade
+    if (Math.max(Math.abs(x[1] - y[1]), Math.abs(x[2] - y[2]), Math.abs(x[3] - y[3]), Math.abs(x[4] - y[4])) > MOVE_MIN) return true;
+    if (x[5] !== y[5] || x[6] !== y[6]) return true;               // texto (número contando) ou cor
+    if (x[7] !== y[7] && Math.abs(parseFloat(x[7]) - parseFloat(y[7])) > 0.02) return true;   // traço se desenhando
+  }
+  return false;
+}
+
+// Recebe a sequência de estados [{ t, cena, els }] e devolve os trechos parados (≥ PARADO_MAX s).
+function trechosParados(estados, limite = PARADO_MAX) {
+  const trechos = [];
+  let ref = estados[0], desde = estados[0] ? estados[0].t : 0, cena = ref ? ref.cena : '';
+  const fecha = ate => { if (ate - desde >= limite - 1e-6) trechos.push({ de: desde, ate, cena }); };
+  for (const e of estados.slice(1)) {
+    if (mudouVisivel(ref.els, e.els)) { fecha(e.t); ref = e; desde = e.t; cena = e.cena; }
+  }
+  if (estados.length) fecha(estados[estados.length - 1].t);
+  return trechos;
+}
+
+// ------------------------------------------------------------------ conferência do projeto (2 e 3 juntas)
+// Uma passada só pelo navegador: a cada PASSO, mede a área segura (só no 9:16) e guarda o estado para o movimento.
+async function conferirProjeto(pastaProjeto, formato, { imprimir = true, movimento = true } = {}) {
   const area = AREA_SEGURA[formato];
-  const nome = 'textos dentro da área segura do ' + formato;
-  if (!area) return { nome, ok: true, detalhe: 'sem área segura definida para ' + formato };
+  const res = [];
   const puppeteer = require('puppeteer-core');
   const navegador = await puppeteer.launch({ executablePath: caminhoDoNavegador(), headless: true,
     args: ['--no-sandbox', '--allow-file-access-from-files', '--autoplay-policy=no-user-gesture-required'] });
-  const problemas = new Map();   // um aviso por texto: primeiro e último instante em que ficou fora
+  const problemas = new Map();   // área segura: um aviso por texto (ou um só para a legenda)
+  const estados = [];
   try {
     const pag = await navegador.newPage();
     const html = path.resolve(pastaProjeto, 'index.html');
@@ -109,8 +175,11 @@ async function conferirAreaSegura(pastaProjeto, formato = '9:16', { imprimir = t
     // (as funções abaixo não devolvem nada de propósito: devolver o objeto da animação ou das fontes trava o puppeteer)
     await pag.evaluate(async () => { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 8000))]); });
     const T = await pag.evaluate(() => window.__timelines.main.duration());
-    for (let t = 0; t <= T + 1e-6; t += PASSO) {
+    for (let i = 0; i * PASSO <= T + 1e-6; i++) {
+      const t = i * PASSO;
       await pag.evaluate(s => { window.__timelines.main.seek(s, false); }, t);
+      if (movimento) estados.push(Object.assign({ t }, await pag.evaluate(estadoVisualNaPagina)));
+      if (!area) continue;
       const textos = await pag.evaluate(textosVisiveisNaPagina);
       for (const r of textos) {
         const passa = foraDaArea(r, area);
@@ -122,16 +191,30 @@ async function conferirAreaSegura(pastaProjeto, formato = '9:16', { imprimir = t
       }
     }
   } finally { await navegador.close(); }
-  const lista = [...problemas.values()];
-  const res = { nome, ok: !lista.length, problemas: lista,
-    detalhe: lista.length ? lista.length + ' texto(s) fora da área' : 'nenhum texto fora (área ' + area.x0 + '–' + area.x1 + ' × ' + area.y0 + '–' + area.y1 + ' px)' };
+  if (area) {
+    const lista = [...problemas.values()];
+    res.push({ nome: 'textos dentro da área segura do ' + formato, ok: !lista.length, problemas: lista,
+      detalhe: lista.length ? lista.length + ' texto(s) fora da área' : 'nenhum texto fora (área ' + area.x0 + '–' + area.x1 + ' × ' + area.y0 + '–' + area.y1 + ' px)',
+      linhas: lista.map(p => `${p.grupo} (${p.de.toFixed(1)}–${p.ate.toFixed(1)} s): ` +
+        `ocupa x ${p.x0.toFixed(0)}–${p.x1.toFixed(0)}, y ${p.y0.toFixed(0)}–${p.y1.toFixed(0)} (passa ${p.passa.toFixed(0)} px)`) });
+  }
+  if (movimento) {
+    const parados = trechosParados(estados);
+    res.push({ nome: 'movimento mínimo no ' + formato + ' (nada parado por ' + PARADO_MAX + ' s ou mais)', ok: !parados.length, problemas: parados,
+      detalhe: parados.length ? parados.length + ' trecho(s) parado(s)' : 'nenhum trecho parado',
+      linhas: parados.map(p => `cena ${p.cena || '?'}: parada de ${p.de.toFixed(1)} a ${p.ate.toFixed(1)} s (${(p.ate - p.de).toFixed(1)} s sem mudança visível)`) });
+  }
   if (imprimir) {
     console.log('conferência do projeto ' + formato + ':');
-    console.log('  ' + (res.ok ? '✅' : '❌') + ' ' + res.nome + ' — ' + res.detalhe);
-    lista.forEach(p => console.log(`     ❌ ${p.grupo} (${p.de.toFixed(1)}–${p.ate.toFixed(1)} s): ` +
-      `ocupa x ${p.x0.toFixed(0)}–${p.x1.toFixed(0)}, y ${p.y0.toFixed(0)}–${p.y1.toFixed(0)} (passa ${p.passa.toFixed(0)} px)`));
+    res.forEach(r => { console.log('  ' + (r.ok ? '✅' : '❌') + ' ' + r.nome + ' — ' + r.detalhe); r.linhas.forEach(l => console.log('     ❌ ' + l)); });
   }
   return res;
+}
+
+// Só a área segura (atalho usado pelos testes)
+async function conferirAreaSegura(pastaProjeto, formato = '9:16', { imprimir = true } = {}) {
+  if (!AREA_SEGURA[formato]) return { nome: 'textos dentro da área segura do ' + formato, ok: true, detalhe: 'sem área segura definida para ' + formato };
+  return (await conferirProjeto(pastaProjeto, formato, { imprimir, movimento: false }))[0];
 }
 
 // Roda todas as conferências num vídeo e imprime o resultado. Devolve true se tudo passou.
@@ -147,13 +230,14 @@ function conferirVideo(mp4, { salvarCapa = true, imprimir = true } = {}) {
 
 if (require.main === module) (async () => {
   const args = process.argv.slice(2);
-  if (args[0] === '--area') {   // conferir a área segura de um projeto montado (pasta com index.html)
-    if (!args[1]) { console.log('uso: node motor/conferir.js --area <pasta do projeto 9x16>'); process.exit(1); }
-    const r = await conferirAreaSegura(args[1]);
-    process.exit(r.ok ? 0 : 1);
+  if (args[0] === '--projeto' || args[0] === '--area') {   // conferir um projeto montado (pasta com index.html)
+    if (!args[1]) { console.log('uso: node motor/conferir.js --projeto <pasta do projeto, ex.: saida/<id>/9x16>'); process.exit(1); }
+    const formato = /16x9/.test(args[1]) ? '16:9' : '9:16';
+    const r = await conferirProjeto(args[1], formato);
+    process.exit(r.every(x => x.ok) ? 0 : 1);
   }
   const arqs = args;
-  if (!arqs.length) { console.log('uso: node motor/conferir.js <video.mp4> [outro.mp4 ...]  |  --area <pasta do projeto 9x16>'); process.exit(1); }
+  if (!arqs.length) { console.log('uso: node motor/conferir.js <video.mp4> [outro.mp4 ...]  |  --projeto <pasta do projeto>'); process.exit(1); }
   let tudoOk = true;
   for (const a of arqs) {
     if (!fs.existsSync(a)) { console.log('❌ não achei ' + a); tudoOk = false; continue; }
@@ -161,4 +245,4 @@ if (require.main === module) (async () => {
   }
   process.exit(tudoOk ? 0 : 1);
 })().catch(e => { console.error('❌ ' + e.message); process.exit(1); });
-module.exports = { conferirVideo, quadroZero, brilhoDoQuadro, QUADRO0, conferirAreaSegura, foraDaArea, caminhoDoNavegador };
+module.exports = { conferirVideo, quadroZero, brilhoDoQuadro, QUADRO0, conferirAreaSegura, conferirProjeto, foraDaArea, mudouVisivel, trechosParados, caminhoDoNavegador, PARADO_MAX };

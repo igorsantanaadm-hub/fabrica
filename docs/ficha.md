@@ -25,7 +25,7 @@ Exemplo completo: `canais/historia/pilotos/1808-teste.json`.
 | `tipo` | qual cena do cardápio (lista abaixo) |
 | `fala` | o que a voz diz. Números por extenso. **A duração da cena sai da fala** |
 | `dados` | o que a cena mostra (muda conforme o tipo) |
-| `min_segundos` | opcional: segura a cena por mais tempo que a fala |
+| `min_segundos` | opcional: segura a cena por mais tempo que a fala. Se a cena ficar 4 s ou mais sem nada novo na tela, o motor avisa e põe um reflexo dourado (nenhum trecho pode ficar parado por 5 s) |
 | `legenda` | opcional: `false` tira a legenda desta cena |
 
 Palavra-chave `quando`: em vários tipos, um elemento aparece **no instante em que a voz diz aquela palavra**
