@@ -8,6 +8,7 @@
 //   c.fala     { ini, fim } quando a voz fala nesta cena · c.palavras  [{ p, ini, fim }] com horário no vídeo
 //   c.L, c.A   largura e altura da tela · c.vertical  true no 9:16 · c.est  estilo do canal
 //   c.img      (só foto) { src, w, h } da imagem já copiada para o projeto
+//   c.primeira true na 1ª cena do vídeo: ela começa ACESA (o quadro 0 vira a capa; nunca preto)
 const { desenharMapa } = require('./mapa');
 
 const f2 = n => (+n).toFixed(2);
@@ -38,8 +39,12 @@ function horariosDoTexto(c, palavrasTexto) {
   });
 }
 
-// entrada e saída de toda cena: sobe do preto e volta ao preto (corte de documentário)
-const entradaSaida = c => `tl.fromTo('#${c.id}',{opacity:0},{opacity:1,duration:0.45,ease:'power1.out'},${f2(c.ini)});\n`
+// entrada e saída de toda cena: sobe do preto e volta ao preto (corte de documentário).
+// Exceção: a 1ª cena do vídeo já começa acesa. O quadro 0 é a capa que a rede mostra antes do play;
+// se ele for preto, a capa fica preta (problema achado em 25 de 31 vídeos dos outros robôs).
+const entradaSaida = c => (c.primeira
+  ? `tl.set('#${c.id}',{opacity:1},${f2(c.ini)});\n`
+  : `tl.fromTo('#${c.id}',{opacity:0},{opacity:1,duration:0.45,ease:'power1.out'},${f2(c.ini)});\n`)
   + `tl.to('#${c.id}',{opacity:0,duration:0.35,ease:'power1.in'},${f2(c.ini + c.dur - 0.35)});\n`;
 
 // fundo comum: escuro com brilho dourado suave e uma grade de mapa antigo bem apagada
@@ -55,11 +60,20 @@ function titulo(c) {
     <div class="titulo" id="${id}-t" style="font-size:${v ? 82 : 76}px;max-width:${v ? 900 : 1500}px">${esc(d.titulo)}</div>
   </div>`;
   let js = entradaSaida(c);
-  [...String(d.sobretitulo || '')].forEach((_, i) => {
-    js += `tl.fromTo('#${id}-l${i}',{y:90,opacity:0,rotationX:-70},{y:0,opacity:1,rotationX:0,duration:0.8,ease:'power3.out'},${f2(c.ini + 0.3 + i * 0.13)});\n`;
-  });
-  js += `tl.fromTo('#${id}-fio',{scaleX:0},{scaleX:1,duration:0.9,ease:'power2.inOut'},${f2(c.ini + 0.9)});\n`;
-  js += `tl.fromTo('#${id}-t',{y:30,opacity:0},{y:0,opacity:1,duration:0.8,ease:'power2.out'},${f2(c.ini + 1.25)});\n`;
+  if (c.primeira) {
+    // abertura do vídeo: ano e título já prontos no quadro 0 (capa); o movimento vem do fio que se desenha,
+    // de um brilho que passa pelo ano e do zoom lento lá embaixo
+    js += `tl.fromTo('#${id}-fio',{scaleX:0.15},{scaleX:1,duration:1.2,ease:'power2.inOut'},${f2(c.ini + 0.2)});\n`;
+    [...String(d.sobretitulo || '')].forEach((_, i) => {
+      js += `tl.fromTo('#${id}-l${i}',{y:0},{keyframes:[{y:-14,duration:0.25,ease:'power2.out'},{y:0,duration:0.35,ease:'power2.in'}]},${f2(c.ini + 0.4 + i * 0.1)});\n`;
+    });
+  } else {
+    [...String(d.sobretitulo || '')].forEach((_, i) => {
+      js += `tl.fromTo('#${id}-l${i}',{y:90,opacity:0,rotationX:-70},{y:0,opacity:1,rotationX:0,duration:0.8,ease:'power3.out'},${f2(c.ini + 0.3 + i * 0.13)});\n`;
+    });
+    js += `tl.fromTo('#${id}-fio',{scaleX:0},{scaleX:1,duration:0.9,ease:'power2.inOut'},${f2(c.ini + 0.9)});\n`;
+    js += `tl.fromTo('#${id}-t',{y:30,opacity:0},{y:0,opacity:1,duration:0.8,ease:'power2.out'},${f2(c.ini + 1.25)});\n`;
+  }
   js += `tl.fromTo('#${id}-g',{scale:1},{scale:1.06,duration:${f2(c.dur)},ease:'none'},${f2(c.ini)});\n`;
   return { html, js };
 }
@@ -74,8 +88,10 @@ function texto(c) {
     + ws.map((w, i) => `<span class="pal${dest.has(norm(w)) ? ' dest' : ''}" id="${id}-w${i}">${esc(w)}</span>`).join(' ')
     + `</div>${d.autor ? `<div class="autor" id="${id}-a">— ${esc(d.autor)}</div>` : ''}</div>`;
   let js = entradaSaida(c);
+  // na 1ª cena a frase já é legível no quadro 0 (0.6 em vez de quase apagada) e acende inteira na fala
+  const apagada = c.primeira ? 0.6 : 0.14;
   ws.forEach((w, i) => {
-    js += `tl.fromTo('#${id}-w${i}',{opacity:0.14,y:12},{opacity:1,y:0,duration:0.35,ease:'power2.out'},${f2(tempos[i])});\n`;
+    js += `tl.fromTo('#${id}-w${i}',{opacity:${apagada},y:${c.primeira ? 0 : 12}},{opacity:1,y:0,duration:0.35,ease:'power2.out'},${f2(tempos[i])});\n`;
     if (dest.has(norm(w))) js += `tl.fromTo('#${id}-w${i}',{scale:1.25},{scale:1,duration:0.5,ease:'back.out(2)'},${f2(tempos[i])});\n`;
   });
   if (d.autor) js += `tl.fromTo('#${id}-a',{opacity:0},{opacity:0.8,duration:0.6},${f2(c.fala.fim)});\n`;
@@ -94,6 +110,15 @@ function numero(c) {
     <div class="rotulo" id="${id}-r" style="font-size:${v ? 50 : 46}px">${esc(d.rotulo || '')}</div>
   </div>`;
   let js = entradaSaida(c);
+  if (c.primeira) {
+    // abertura do vídeo: o número já aparece inteiro no quadro 0 e "pulsa" quando a voz diz
+    const valor = Number(d.valor) || 0;
+    js += `tl.set('#${id}-n',{textContent:${valor}},${f2(c.ini)});\n`;
+    js += `tl.fromTo('#${id}-g',{scale:1},{keyframes:[{scale:1.08,duration:0.3,ease:'power2.out'},{scale:1,duration:0.5,ease:'back.out(2)'}]},${f2(t)});\n`;
+    js += `tl.fromTo('#${id}-b',{opacity:0.5,scale:0.9},{opacity:1,scale:1.15,duration:1.2,ease:'power2.out'},${f2(t)});\n`;
+    js += `tl.to('#${id}-s',{strokeDashoffset:0,duration:0.7,ease:'power2.inOut'},${f2(c.ini + 0.2)});\n`;
+    return { html, js };
+  }
   js += `tl.fromTo('#${id}-n',{textContent:0},{textContent:${Number(d.valor) || 0},duration:1.5,ease:'power2.out',snap:{textContent:1}},${f2(t)});\n`;
   js += `tl.fromTo('#${id}-g',{scale:0.9},{scale:1,duration:0.7,ease:'back.out(1.8)'},${f2(t)});\n`;
   js += `tl.fromTo('#${id}-b',{opacity:0,scale:0.6},{opacity:1,scale:1.15,duration:1.2,ease:'power2.out'},${f2(t)});\n`;
@@ -110,6 +135,7 @@ function linha_do_tempo(c) {
   // horário de cada evento: a palavra-chave dita; os sem palavra ficam espalhados na fala
   const base = i => c.fala.ini + 0.2 + (Math.max(1, c.fala.fim - c.fala.ini - 1.2)) * i / Math.max(1, n - 1);
   const tempos = []; evs.forEach((e, i) => tempos.push(Math.max(i ? tempos[i - 1] + 0.5 : c.ini + 0.4, momento(c, e.quando, base(i)))));
+  if (c.primeira && n) tempos[0] = c.ini;   // abertura do vídeo: o 1º evento já está na tela no quadro 0
   const ini = v ? 330 : 170, fim = v ? 1180 : c.L - 170;          // trilho: vertical (de cima para baixo) ou horizontal
   const pos = i => n < 2 ? (ini + fim) / 2 : ini + (fim - ini) * i / (n - 1);
   const frac = i => n < 2 ? 1 : i / (n - 1);
@@ -137,6 +163,7 @@ function linha_do_tempo(c) {
   if (passos.length) js += `tl.to('#${id}-p',{keyframes:${JSON.stringify(passos)}},${f2(c.ini)});\n`;
   evs.forEach((e, i) => {
     const t = tempos[i];
+    if (c.primeira && !i) return;   // abertura do vídeo: o 1º evento já nasce na tela (capa), sem surgir do nada
     js += `tl.fromTo('#${id}-d${i}',{scale:0},{scale:1,duration:0.45,ease:'back.out(2.5)'},${f2(t)});\n`;
     js += `tl.fromTo('#${id}-e${i}',{opacity:0,${v ? 'x:30' : 'y:20'}},{opacity:1,${v ? 'x:0' : 'y:0'},duration:0.5,ease:'power2.out'},${f2(t)});\n`;
     if (i) js += `tl.to('#${id}-e${i - 1}',{opacity:0.45,duration:0.4},${f2(t)});\ntl.to('#${id}-d${i - 1}',{backgroundColor:'${c.est.pergaminho}',duration:0.4},${f2(t)});\n`;

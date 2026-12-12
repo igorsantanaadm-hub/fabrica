@@ -6,7 +6,7 @@
 //
 // Passos: 1) lê a ficha e o pacote do canal  2) narra cada cena (com horário de cada palavra)
 //         3) calcula a linha do tempo  4) mistura voz + trilha  5) monta um projeto HyperFrames por formato
-//         6) renderiza cada formato em MP4 (saida/<id>/<id>-<formato>.mp4)
+//         6) renderiza cada formato em MP4 (saida/<id>/<id>-<formato>.mp4)  7) confere o vídeo pronto (motor/conferir.js)
 // A mesma ficha gera o horizontal e o vertical: nada é refeito à mão, só o enquadramento muda.
 const fs = require('fs');
 const path = require('path');
@@ -16,6 +16,7 @@ const yaml = require('js-yaml');
 const FFMPEG = require('ffmpeg-static');
 const FFPROBE = require('ffprobe-static').path;
 const { TIPOS: TIPOS_MOTOR, esc, f2, norm } = require('./cenas');
+const { conferirVideo } = require('./conferir');
 
 const RAIZ = path.join(__dirname, '..');
 const FORMATOS = { '16:9': { L: 1920, A: 1080, res: 'landscape' }, '9:16': { L: 1080, A: 1920, res: 'portrait' } };
@@ -220,7 +221,7 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
   linha.cenas.forEach((lc, i) => {
     const id = 'c' + (i + 1) + '-' + lc.cena.id.replace(/[^\w]/g, '');
     const c = { cena: lc.cena, id, ini: lc.ini, dur: lc.dur, fala: lc.fala, palavras: lc.palavras, L: F.L, A: F.A, vertical, est,
-      indice: i, total: linha.cenas.length, dirFicha, dirCanal: pacote.dir, canal };
+      indice: i, total: linha.cenas.length, primeira: i === 0, dirFicha, dirCanal: pacote.dir, canal };
     // qualquer cena com imagem (dados.arquivo) leva a imagem para dentro do projeto
     if (lc.cena.dados && lc.cena.dados.arquivo) {
       const orig = path.resolve(dirFicha, lc.cena.dados.arquivo);
@@ -295,6 +296,7 @@ function principal() {
   const formatos = iF >= 0 ? args[iF + 1].split(',') : (canal.formatos || ['16:9']);
   formatos.forEach(f => { if (!FORMATOS[f]) throw new Error('formato desconhecido: ' + f); });
   const saidaDir = path.join(RAIZ, 'saida', ficha.id);
+  let conferenciaOk = true;
   fs.mkdirSync(saidaDir, { recursive: true });
 
   log('narrando ' + ficha.cenas.length + ' cenas (' + (canal.voz || {}).nome + ')');
@@ -312,7 +314,10 @@ function principal() {
     const t0 = Date.now();
     renderizar(pasta, mp4, args.includes('--rascunho'));
     log(fmt + ' pronto em ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s: ' + mp4);
+    if (!conferirVideo(mp4)) conferenciaOk = false;
   }
+  // o vídeo fica salvo mesmo com conferência falhando, mas o comando termina com erro para ninguém publicar sem ver
+  if (!conferenciaOk) { console.error('❌ a conferência automática achou problema (veja as linhas ❌ acima)'); process.exitCode = 1; }
 }
 
 if (require.main === module) {
