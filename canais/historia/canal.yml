@@ -31,6 +31,16 @@ estilo:
   fonte_titulo: "Playfair Display"
   fonte_texto: "Inter"
 
+# Fim do vídeo: nos formatos em loop (padrão: só o 9:16) o último quadro emenda no quadro 0, sem corte seco.
+# loop: ["9:16"]
+
+# Chamada (opcional, DESLIGADA): frase curta dentro da última cena, nos últimos segundos, dentro da área segura.
+# O texto é decisão do Igor. Para ligar, tire o "#" das linhas abaixo e escreva a frase.
+# chamada:
+#   texto: "Siga para a parte 2"
+#   formatos: ["9:16"]   # opcional; sem esta linha, vale para todos os formatos
+#   segundos: 3          # quanto tempo antes do fim ela aparece
+
 # Cardápio de cenas que este canal usa
 cenas: [titulo, foto, mapa, linha_do_tempo, numero, texto]
 

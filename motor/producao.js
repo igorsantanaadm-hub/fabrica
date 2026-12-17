@@ -259,8 +259,20 @@ html,body{width:${F.L}px;height:${F.A}px;overflow:hidden;background:#000}
 .leg span{display:inline-block}
 .grao{position:absolute;inset:-60px;z-index:30;pointer-events:none;opacity:.10;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>")}
 .reflexo{position:absolute;top:-25%;bottom:-25%;left:0;width:45%;z-index:6;pointer-events:none;mix-blend-mode:screen;transform:translateX(-200%);background:linear-gradient(90deg,transparent,${rgba(est.ouro, 0.24)} 50%,transparent)}
+.chamada{position:absolute;z-index:22;text-align:center;visibility:hidden;opacity:0}
+.chamada span{display:inline-block;font-weight:700;font-size:${vertical ? 40 : 36}px;color:${est.fundo};background:${est.ouro};padding:12px 28px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.cena.loop{z-index:25;opacity:0}
 .vinheta{position:absolute;inset:0;z-index:29;pointer-events:none;background:radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0,0,0,.45) 100%)}`;
 }
+
+// ------------------------------------------------------------------ 5c. fim do vídeo
+// Formatos em loop (Reels/TikTok/Shorts recomeçam o vídeo sozinhos): o fim EMENDA no começo. A última cena não
+// escurece; nos últimos EMENDA_S segundos entra por cima uma cópia CONGELADA do quadro 0 (a 1ª cena desenhada pelo
+// mesmo código, parada no instante 0). Quando a rede reinicia o vídeo, o último quadro já é igual ao primeiro.
+// Tela final: no máximo TELA_FINAL_MAX s depois da última palavra (a ficha que pedir mais recebe aviso).
+const EMENDA_S = 0.8;
+const TELA_FINAL_MAX = 1.5;
+const FORMATOS_LOOP = ['9:16'];   // padrão; o canal pode trocar com `loop: [...]` no canal.yml
 
 const avisados = new Set();   // cenas que já geraram aviso de movimento nesta execução
 function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
@@ -272,10 +284,13 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
   fs.copyFileSync(path.join(path.dirname(pasta), 'audio.m4a'), path.join(pasta, 'assets', 'audio.m4a'));
   fs.copyFileSync(require.resolve('gsap/dist/gsap.min.js'), path.join(pasta, 'assets', 'gsap.min.js'));
   let cenasHtml = '', js = '';
+  const emenda = (canal.loop || FORMATOS_LOOP).includes(formato);
+  const contexto = (lc, i, id) => ({ cena: lc.cena, id, ini: lc.ini, dur: lc.dur, fala: lc.fala, palavras: lc.palavras, L: F.L, A: F.A, vertical, est,
+    indice: i, total: linha.cenas.length, primeira: i === 0, ultima: i === linha.cenas.length - 1, emenda, dirFicha, dirCanal: pacote.dir, canal });
+  const imagens = [];   // imagem de cada cena (a cópia do quadro 0 reaproveita a da 1ª cena)
   linha.cenas.forEach((lc, i) => {
     const id = 'c' + (i + 1) + '-' + lc.cena.id.replace(/[^\w]/g, '');
-    const c = { cena: lc.cena, id, ini: lc.ini, dur: lc.dur, fala: lc.fala, palavras: lc.palavras, L: F.L, A: F.A, vertical, est,
-      indice: i, total: linha.cenas.length, primeira: i === 0, dirFicha, dirCanal: pacote.dir, canal };
+    const c = contexto(lc, i, id);
     // qualquer cena com imagem (dados.arquivo) leva a imagem para dentro do projeto
     if (lc.cena.dados && lc.cena.dados.arquivo) {
       const orig = path.resolve(dirFicha, lc.cena.dados.arquivo);
@@ -284,6 +299,7 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
       const [w, h] = tamanhoImagem(orig);
       c.img = { src: nome, w, h };
     }
+    imagens[i] = c.img;
     const r = TIPOS[lc.cena.tipo](c);
     // movimento mínimo: batidas nos buracos sem novidade (e aviso, porque a ficha pediu algo parado demais)
     const batidas = batidasDeMovimento(momentosDeMudanca(r.js, lc.ini, lc.dur));
@@ -305,6 +321,31 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
   linha.cenas.forEach((lc, i) => { if (lc.cena.tipo !== 'texto' && lc.cena.legenda !== false) palavrasEscritas(lc).forEach(p => palavras.push({ ...p, cena: i })); });
   const leg = htmlLegenda(trechosDeLegenda(palavras, modo), modo, est, vertical);
   const T = linha.total;
+  // fim emendado no começo: cópia congelada da 1ª cena (linha do tempo própria, parada em 0, fora da principal)
+  let loopHtml = '', loopJs = '';
+  if (emenda) {
+    const c0 = Object.assign(contexto(linha.cenas[0], 0, 'loop0'), { img: imagens[0], ultima: false, emenda: false });
+    const r0 = TIPOS[linha.cenas[0].cena.tipo](c0);
+    loopHtml = `<div id="loop" class="cena clip loop" data-start="${f2(T - EMENDA_S)}" data-duration="${f2(EMENDA_S)}"><div id="loop0" class="cena">${r0.html}</div></div>\n`;
+    loopJs = `const tlLoop = gsap.timeline({ paused: true });\n` + r0.js.replace(/^tl\./gm, 'tlLoop.') + `tlLoop.seek(0);\n`
+      + `tl.fromTo('#loop',{opacity:0},{opacity:1,duration:${f2(EMENDA_S - 0.1)},ease:'power1.inOut'},${f2(T - EMENDA_S)});\n`;
+  }
+  // tela final: quanto a última cena segura depois da última palavra
+  const ult = linha.cenas[linha.cenas.length - 1];
+  const telaFinal = ult.ini + ult.dur - ult.fala.fim;
+  if (telaFinal > TELA_FINAL_MAX + 1e-6 && !avisados.has('tela-final')) {
+    avisados.add('tela-final');
+    log(`⚠️  tela final de ${telaFinal.toFixed(1)} s depois da última palavra (máximo ${TELA_FINAL_MAX} s): o vídeo arrasta no fim e o loop do 9:16 demora. Reduza min_segundos da cena ${ult.cena.id}.`);
+  }
+  // chamada (opcional, desligada por padrão): frase curta dentro da última cena, nos últimos segundos
+  const ch = canal.chamada && canal.chamada.texto && (!canal.chamada.formatos || canal.chamada.formatos.includes(formato)) ? canal.chamada : null;
+  let chamadaHtml = '', chamadaJs = '';
+  if (ch) {
+    const S = AREA_SEGURA['9:16'];
+    const t0 = Math.max(ult.ini + 0.5, T - (Number(ch.segundos) || 3));
+    chamadaHtml = `<div class="chamada" id="chamada" style="${vertical ? `top:${S.y0 + 16}px;left:${S.x0}px;right:${F.L - S.x1}px` : 'bottom:140px;left:0;right:0'}"><span>${esc(ch.texto)}</span></div>\n`;
+    chamadaJs = `tl.fromTo('#chamada',{autoAlpha:0,y:16},{autoAlpha:1,y:0,duration:0.5,ease:'power2.out'},${f2(t0)});\n`;
+  }
   const fontes = [...new Set([est.fonte_titulo, est.fonte_texto].filter(Boolean))].map(n => 'family=' + n.replace(/ /g, '+') + ':wght@500;600;700;800;900').join('&');
   const html = `<!doctype html>
 <html lang="pt-BR" data-resolution="${F.res}">
@@ -319,7 +360,7 @@ ${pacote.css(est, F, vertical)}</style>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="${f2(T)}" data-width="${F.L}" data-height="${F.A}">
 <audio id="audio" src="assets/audio.m4a" data-start="0" data-duration="${f2(T)}" data-track-index="1"></audio>
-${cenasHtml}${leg.html}
+${cenasHtml}${leg.html}${chamadaHtml}${loopHtml}
 ${efeitos.vinheta ? '<div class="vinheta"></div>' : ''}${efeitos.grao ? '<div class="grao" id="grao"></div>' : ''}
 </div>
 <script>
@@ -327,6 +368,8 @@ const tl = gsap.timeline({ paused: true });
 ${js}
 // legenda
 ${leg.js}
+// chamada e fim emendado no começo
+${chamadaJs}${loopJs}
 // granulação de filme: o ruído pula de lugar 12 vezes por segundo
 ${efeitos.grao ? '' : '// '}tl.fromTo('#grao',{x:0,y:0},{x:-48,y:36,duration:${f2(T)},ease:'steps(${Math.round(T * 12)})'},0);
 tl.set({}, {}, ${f2(T)});
@@ -390,4 +433,4 @@ async function principal() {
 if (require.main === module) {
   principal().catch(e => { console.error('❌ ' + e.message); process.exit(1); });
 }
-module.exports = { momentosDeMudanca, batidasDeMovimento, validarFicha, linhaDoTempo, trechosDeLegenda, palavrasEscritas, montarProjeto, carregarCanal, FORMATOS };
+module.exports = { EMENDA_S, TELA_FINAL_MAX, momentosDeMudanca, batidasDeMovimento, validarFicha, linhaDoTempo, trechosDeLegenda, palavrasEscritas, montarProjeto, carregarCanal, FORMATOS };

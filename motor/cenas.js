@@ -9,6 +9,7 @@
 //   c.L, c.A   largura e altura da tela · c.vertical  true no 9:16 · c.est  estilo do canal
 //   c.img      (só foto) { src, w, h } da imagem já copiada para o projeto
 //   c.primeira true na 1ª cena do vídeo: ela começa ACESA (o quadro 0 vira a capa; nunca preto)
+//   c.ultima   true na última cena · c.emenda  true se o formato emenda o fim no começo (loop do 9:16)
 const { desenharMapa } = require('./mapa');
 
 // Área segura do vertical (9:16, tela 1080×1920): o que fica fora dela pode ser coberto pela interface das redes
@@ -56,7 +57,8 @@ function horariosDoTexto(c, palavrasTexto) {
 const entradaSaida = c => (c.primeira
   ? `tl.set('#${c.id}',{opacity:1},${f2(c.ini)});\n`
   : `tl.fromTo('#${c.id}',{opacity:0},{opacity:1,duration:0.45,ease:'power1.out'},${f2(c.ini)});\n`)
-  + `tl.to('#${c.id}',{opacity:0,duration:0.35,ease:'power1.in'},${f2(c.ini + c.dur - 0.35)});\n`;
+  // a última cena de um formato em loop (9:16) não escurece: o vídeo emenda no quadro de abertura (motor/producao.js)
+  + (c.ultima && c.emenda ? '' : `tl.to('#${c.id}',{opacity:0,duration:0.35,ease:'power1.in'},${f2(c.ini + c.dur - 0.35)});\n`);
 
 // fundo comum: escuro com brilho dourado suave e uma grade de mapa antigo bem apagada
 const fundo = c => `<div class="papel"></div><div class="grade-fundo"></div>`;

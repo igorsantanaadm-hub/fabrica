@@ -26,7 +26,7 @@ const APOIO = `if(!window.G){window.G={
 function entradaSaida(c) {
   return (c.primeira ? `tl.set('#${c.id}',{opacity:1},${f2(c.ini)});\n`
     : `tl.fromTo('#${c.id}',{opacity:0},{opacity:1,duration:0.12,ease:'none'},${f2(c.ini)});\n`)
-    + `tl.to('#${c.id}',{opacity:0,duration:0.2,ease:'power1.in'},${f2(c.ini + c.dur - 0.2)});\n`
+    + (c.ultima && c.emenda ? '' : `tl.to('#${c.id}',{opacity:0,duration:0.2,ease:'power1.in'},${f2(c.ini + c.dur - 0.2)});\n`)
     + `tl.fromTo('#${c.id}-wipe',{x:-1700},{x:1500,duration:0.55,ease:'power2.inOut'},${f2(c.ini)});\n`;
 }
 const fundo = c => `<div class="g-fundo"></div><div class="g-faixas" id="${c.id}-fx"></div>`;

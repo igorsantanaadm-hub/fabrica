@@ -31,6 +31,11 @@ Exemplo completo: `canais/historia/pilotos/1808-teste.json`.
 Palavra-chave `quando`: em vários tipos, um elemento aparece **no instante em que a voz diz aquela palavra**
 (ex.: a cidade acende no mapa quando o narrador fala "Salvador").
 
+**Fim do vídeo:** não existe tela final separada. A última cena segura no máximo ~1,5 s depois da última palavra
+(mais que isso, a montagem avisa). No 9:16 o fim emenda no quadro de abertura, para o loop do Reels/TikTok/Shorts
+recomeçar sem corte seco. Uma chamada curta (ex.: "Siga para a parte 2") pode aparecer dentro da última cena se o
+canal configurar `chamada` no `canal.yml` (desligada por padrão).
+
 ## O cardápio de cenas (versão 1)
 
 | Tipo | Mostra | `dados` |

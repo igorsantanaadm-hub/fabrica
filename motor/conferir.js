@@ -7,6 +7,7 @@
 //   1. quadro 0 não é preto (o quadro 0 vira a capa nas redes antes do play)      → no MP4
 //   2. nenhum texto fora da área segura do 9:16 (legenda, crédito, número, data)  → no projeto HTML, antes do render
 //   3. nenhum trecho de mais de ~5 s sem mudança visual (movimento mínimo)      → no projeto HTML, antes do render
+//   4. último quadro não é preto e, no 9:16 (loop), é igual ao primeiro         → no MP4
 // A 2 e a 3 também rodam à parte:  node motor/conferir.js --projeto saida/H-1808-teste/9x16
 const fs = require('fs');
 const path = require('path');
@@ -217,10 +218,43 @@ async function conferirAreaSegura(pastaProjeto, formato = '9:16', { imprimir = t
   return (await conferirProjeto(pastaProjeto, formato, { imprimir, movimento: false }))[0];
 }
 
+// ------------------------------------------------------------------ 4. fim do vídeo
+// Último quadro (o vídeo recomeça logo depois dele): não pode ser preto e, nos formatos em loop, tem de ser igual ao
+// quadro 0 — senão o recomeço vira um corte seco. "Igual" = no máximo LOOP_DIF_MAX da tela muda bastante (mais de 40
+// níveis de brilho). Uma nota de semelhança comum (SSIM) não serve: com fundo escuro ela dá ~0,85 até entre o título e
+// uma frase qualquer.
+const LOOP_DIF_MAX = 0.02;
+const FORMATOS_LOOP = ['9:16'];
+
+function fracaoDiferente(pngA, pngB) {
+  const saida = execFileSync(FFMPEG, ['-hide_banner', '-i', pngA, '-i', pngB, '-lavfi',
+    "[0]format=gray[a];[1]format=gray[b];[a][b]blend=all_mode=difference,lut=y='if(gt(val,40),255,0)',signalstats,metadata=print:file=-",
+    '-f', 'null', '-'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const m = saida.match(/YAVG=([\d.]+)/);
+  return m ? Number(m[1]) / 255 : NaN;
+}
+
+function fimDoVideo(mp4, formato) {
+  const base = mp4.replace(/\.mp4$/i, '');
+  const ultimo = base + '-ultimo.png', primeiro = base + '-quadro0.png';
+  execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-sseof', '-0.1', '-i', mp4, '-update', '1', '-frames:v', '1', ultimo]);
+  if (!fs.existsSync(primeiro)) salvarQuadro(mp4, 0, primeiro);
+  const b = brilhoDoQuadro(ultimo, 0);
+  const res = [{ nome: 'último quadro não é preto', ok: b.max >= QUADRO0.BRILHO_MAX_MIN && b.medio >= QUADRO0.BRILHO_MEDIO_MIN,
+    detalhe: `brilho médio ${b.medio.toFixed(0)}, máximo ${b.max.toFixed(0)}` }];
+  if (FORMATOS_LOOP.includes(formato)) {
+    const dif = fracaoDiferente(ultimo, primeiro);
+    res.push({ nome: 'loop sem corte seco (último quadro = primeiro)', ok: dif <= LOOP_DIF_MAX,
+      detalhe: `${(dif * 100).toFixed(1)}% da tela diferente (máx. ${LOOP_DIF_MAX * 100}%)` });
+  }
+  return res;
+}
+
 // Roda todas as conferências num vídeo e imprime o resultado. Devolve true se tudo passou.
 function conferirVideo(mp4, { salvarCapa = true, imprimir = true } = {}) {
-  const resultados = [quadroZero(mp4)];
+  const formato = /9x16/.test(path.basename(mp4)) ? '9:16' : '16:9';
   if (salvarCapa) salvarQuadro(mp4, 0, mp4.replace(/\.mp4$/i, '') + '-quadro0.png');
+  const resultados = [quadroZero(mp4)].concat(fimDoVideo(mp4, formato));
   if (imprimir) {
     console.log('conferência de ' + path.basename(mp4) + ':');
     resultados.forEach(r => console.log('  ' + (r.ok ? '✅' : '❌') + ' ' + r.nome + ' — ' + r.detalhe));
@@ -245,4 +279,4 @@ if (require.main === module) (async () => {
   }
   process.exit(tudoOk ? 0 : 1);
 })().catch(e => { console.error('❌ ' + e.message); process.exit(1); });
-module.exports = { conferirVideo, quadroZero, brilhoDoQuadro, QUADRO0, conferirAreaSegura, conferirProjeto, foraDaArea, mudouVisivel, trechosParados, caminhoDoNavegador, PARADO_MAX };
+module.exports = { conferirVideo, quadroZero, brilhoDoQuadro, QUADRO0, conferirAreaSegura, conferirProjeto, fimDoVideo, fracaoDiferente, foraDaArea, mudouVisivel, trechosParados, caminhoDoNavegador, PARADO_MAX };
