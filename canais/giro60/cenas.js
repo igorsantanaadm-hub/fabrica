@@ -39,7 +39,7 @@ function topo(c, d) {
   const segs = Array.from({ length: total }, (_, i) =>
     `<div class="g-seg"><div class="g-seg-in" ${i + 1 === n ? `id="${c.id}-seg"` : ''} style="transform:scaleX(${i + 1 < n ? 1 : 0})"></div></div>`).join('');
   const html = `<div class="g-topo">${total ? `<div class="g-segs">${segs}</div>` : ''}
-    <div class="g-marca"><b>GIRO</b><span>60</span></div><div class="g-hora">${esc(d.edicao || '')}</div>
+    <div class="g-marca"><b>GIRO</b><span>60</span></div>${d.edicao ? `<div class="g-hora">${esc(d.edicao)}</div>` : ''}
     ${d.editoria ? `<div class="g-ed" id="${c.id}-ed" style="background:${cor(c, d.editoria)}">${esc(d.editoria.toUpperCase())}</div>` : ''}</div>`;
   let js = '';
   if (total && n) js += `tl.fromTo('#${c.id}-seg',{scaleX:0},{scaleX:1,duration:${f2(c.dur)},ease:'none'},${f2(c.ini)});\n`;
@@ -64,7 +64,7 @@ function abertura(c) {
   const html = fundo(c) + `
     <div class="g-ab-logo" id="${id}-logo"><b id="${id}-giro">GIRO</b><span id="${id}-60">60</span></div>
     <div class="g-ab-serie" id="${id}-serie">${esc(d.serie || '')}</div>
-    <div class="g-ab-card" id="${id}-card"><div class="g-ab-tag">${esc(d.etiqueta || 'HOJE')}</div>
+    <div class="g-ab-card" id="${id}-card"><div class="g-ab-tag">${esc(d.etiqueta || 'NO GIRO')}</div>
       <div class="g-ab-txt">${destacar(d.manchete)}</div></div>` + wipe(c);
   let js = APOIO + entradaSaida(c);
   js += `tl.fromTo('#${id}-fx',{backgroundPosition:'0px 0px'},{backgroundPosition:'-480px 0px',duration:${f2(c.dur)},ease:'none'},${f2(c.ini)});\n`;
@@ -81,7 +81,7 @@ function abertura(c) {
 
 // ================================================================== NOTÍCIA sobre foto real
 // dados: arquivo, credito, manchete, editoria, destaque, rotulo_destaque, quando_destaque, nomes [{nome,cargo,quando}],
-//        fonte, foco [x,y], indice, total, edicao
+//        fonte, foco [x,y], indice, total
 function noticia(c) {
   const d = c.cena.dados || {}, id = c.id, { src, w, h } = c.img;
   const caixaA = 1240;                                     // a foto ocupa a parte de cima; embaixo, texto
@@ -114,7 +114,7 @@ function noticia(c) {
 
 // ================================================================== GRÁFICO com dado oficial (série de cotações)
 // dados: serie (arquivo json [{data, valor}]), ate (dd/mm/aaaa), rotulo, linha {valor, rotulo, quando},
-//        motivos [{texto, quando}], fonte, editoria, indice, total, edicao, quando_fim
+//        motivos [{texto, quando}], fonte, editoria, indice, total, quando_fim
 function grafico(c) {
   const d = c.cena.dados || {}, id = c.id, e = c.est;
   let serie = JSON.parse(fs.readFileSync(path.resolve(c.dirFicha, d.serie), 'utf8')).map(p => ({ data: p.data, v: Number(p.valor) }));
@@ -178,7 +178,7 @@ function grafico(c) {
 // ================================================================== MAPA do Brasil (IBGE) com zoom até a cidade
 // dados: ufs (geojson dos estados), uf (código IBGE do estado), municipios (geojson dos municípios do estado),
 //        cidade (geojson da cidade), nome_uf, nome_cidade, quando_uf, quando_cidade, quando_zoom_cidade,
-//        cartoes [{valor, sufixo, rotulo, quando}], fonte, editoria, indice, total, edicao
+//        cartoes [{valor, sufixo, rotulo, quando}], fonte, editoria, indice, total
 function mapa_br(c) {
   const d = c.cena.dados || {}, id = c.id, e = c.est;
   const ler = a => JSON.parse(fs.readFileSync(path.resolve(c.dirFicha, a), 'utf8'));

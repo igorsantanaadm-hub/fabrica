@@ -27,6 +27,53 @@ const GSAP = 'assets/gsap.min.js';   // cópia local (pacote gsap 3.15.0): o ren
 const log = (...a) => console.log(new Date().toLocaleTimeString('pt-BR'), ...a);
 
 // ------------------------------------------------------------------ 1. ficha
+// Nada de data de publicação ou "edição" na tela: isso envelhece o vídeo (quem assiste meses depois vê "HOJE · 03/12").
+// Lê os textos que vão para a tela (dados de cada cena) e a fala (que vira legenda).
+//   - nos dados: é ERRO (a ficha não passa);  - na fala: é AVISO (a voz também envelhece, mas é decisão editorial).
+// Datas históricas ("29 nov 1807", "1808") passam. Uma cena pode liberar data recente com "permite_data": true
+// (ex.: "em 2025 o museu reabriu" num vídeo de História).
+const CAMPOS_DATA = ['edicao', 'data_publicacao', 'publicado_em', 'atualizado_em'];   // campos proibidos
+const FORA_DA_TELA = /^(arquivo|ate|de|foco|quando.*|indice|total|credito|fonte|camera|enquadramento|lon|lat|rota|valor)$/;
+const MESES = 'jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez';
+function datasNaTela(f, ano = new Date().getFullYear()) {
+  const erros = [], avisos = [];
+  const sem = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  // devolve o motivo se o texto tiver data de publicação / palavra que envelhece; senão null
+  const problema = (txt, soPalavras) => {
+    const t = sem(txt);
+    let m;
+    if ((m = t.match(/\bedicao\b|\bed\.\s*\d|\bpublicad[oa] (em|hoje)|\batualizad[oa] (em|hoje|as)/))) return `"${m[0]}" (edição/publicação)`;
+    if ((m = t.match(/\b(hoje|ontem|amanha|agora ha pouco|esta semana|neste (mes|ano|fim de semana)|nest[ae] (segunda|terca|quarta|quinta|sexta|sabado|domingo)(-feira)?)\b/))) return `"${m[0]}" (palavra que envelhece)`;
+    if (soPalavras) return null;
+    if ((m = t.match(/\b\d{1,2}\/\d{1,2}(?!\/?\d)/))) return `"${m[0]}" (dia/mês sem ano = data de publicação)`;
+    if ((m = t.match(new RegExp(`\\b\\d{1,2}\\s*(de\\s+)?(${MESES})[a-z]*\\.?(?!\\s*(de\\s+)?\\d{3,4})\\b`)))) return `"${m[0]}" (dia e mês sem ano = data de publicação)`;
+    for (const y of t.match(/\b(19|20)\d{2}\b/g) || []) if (Number(y) >= ano - 1) return `"${y}" (ano recente)`;
+    return null;
+  };
+  // percorre só os textos dos dados que aparecem na tela
+  const varrer = (obj, chave, achou) => {
+    if (obj == null) return;
+    if (typeof obj === 'string') {
+      if (/^\.{0,2}\/|\.(json|geojson|png|jpe?g|webp|svg|mp3|mp4)$/i.test(obj)) return;   // caminho de arquivo
+      const p = problema(obj, false); if (p) achou(chave, obj, p);
+      return;
+    }
+    if (Array.isArray(obj)) return obj.forEach(x => varrer(x, chave, achou));
+    if (typeof obj === 'object') for (const [k, v] of Object.entries(obj)) {
+      if (CAMPOS_DATA.includes(k) && v) { achou(k, String(v), `campo "${k}" (edição/data de publicação não vai para a tela)`); continue; }
+      if (!FORA_DA_TELA.test(k)) varrer(v, k, achou);
+    }
+  };
+  (f.cenas || []).forEach((c, i) => {
+    if (c.permite_data) return;
+    const onde = 'cena ' + (c.id || i + 1);
+    varrer(c.dados, 'dados', (k, txt, p) => erros.push(`${onde}: ${p} em ${k} = "${String(txt).slice(0, 60)}"`));
+    const pf = problema(c.fala || '', true);
+    if (pf && c.legenda !== false) avisos.push(`${onde}: a fala tem ${pf} e ela vira legenda na tela`);
+  });
+  return { erros, avisos };
+}
+
 function validarFicha(f, TIPOS = TIPOS_MOTOR) {
   const erros = [];
   if (f.versao !== 1) erros.push('versao deve ser 1');
@@ -42,6 +89,9 @@ function validarFicha(f, TIPOS = TIPOS_MOTOR) {
     if (c.tipo === 'foto' && !(c.dados && c.dados.arquivo)) erros.push(onde + ': foto sem dados.arquivo');
     if (c.tipo === 'mapa' && !(c.dados && (c.dados.pontos || []).length)) erros.push(onde + ': mapa sem pontos');
   });
+  const datas = datasNaTela(f);
+  datas.erros.forEach(e => erros.push(e + ' — data de publicação/edição envelhece o vídeo; tire, ou use "permite_data": true se for parte da história'));
+  datas.avisos.forEach(a => log('⚠️  ' + a + ' (envelhece o vídeo; prefira "em dezembro de 2026" ou tire)'));
   if (erros.length) throw new Error('ficha com problema:\n- ' + erros.join('\n- '));
 }
 
@@ -433,4 +483,4 @@ async function principal() {
 if (require.main === module) {
   principal().catch(e => { console.error('❌ ' + e.message); process.exit(1); });
 }
-module.exports = { EMENDA_S, TELA_FINAL_MAX, momentosDeMudanca, batidasDeMovimento, validarFicha, linhaDoTempo, trechosDeLegenda, palavrasEscritas, montarProjeto, carregarCanal, FORMATOS };
+module.exports = { datasNaTela, EMENDA_S, TELA_FINAL_MAX, momentosDeMudanca, batidasDeMovimento, validarFicha, linhaDoTempo, trechosDeLegenda, palavrasEscritas, montarProjeto, carregarCanal, FORMATOS };

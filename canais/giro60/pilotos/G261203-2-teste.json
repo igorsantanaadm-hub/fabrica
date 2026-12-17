@@ -18,8 +18,8 @@
       "fala": "Ajuste fiscal de até oitenta bilhões de reais chega ao Congresso nesta sexta.",
       "legenda": false,
       "dados": {
-        "serie": "GIRO DA MANHÃ · 03 DEZ",
-        "etiqueta": "HOJE NO GIRO",
+        "serie": "GIRO DA MANHÃ",
+        "etiqueta": "NO GIRO",
         "manchete": "Ajuste fiscal de até *R$ 80 bi* chega ao Congresso",
         "quando": "Ajuste",
         "quando_destaque": "oitenta"
@@ -34,7 +34,6 @@
         "credito": "Foto: Agência Senado · CC BY 2.0",
         "foco": [0.5, 0.5],
         "editoria": "política",
-        "edicao": "MANHÃ · 03/12",
         "indice": 1, "total": 3,
         "manchete": "Governo leva 2ª etapa do ajuste fiscal ao Congresso",
         "nomes": [
@@ -57,7 +56,6 @@
         "ate": "03/12/2026",
         "rotulo": "Dólar · PTAX de venda",
         "editoria": "economia",
-        "edicao": "MANHÃ · 03/12",
         "indice": 2, "total": 3,
         "quando_fim": "sessenta",
         "linha": { "valor": 5.6, "rotulo": "R$ 5,60", "quando": "cinco" },
@@ -88,7 +86,6 @@
           { "valor": "120", "sufixo": "km/h", "rotulo": "ventos (F1, Simepar)", "quando": "cento" }
         ],
         "editoria": "brasil",
-        "edicao": "MANHÃ · 03/12",
         "indice": 3, "total": 3,
         "fonte": "Simepar · Oeste Notícias · Mapa: IBGE"
       }

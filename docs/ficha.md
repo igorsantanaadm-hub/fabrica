@@ -27,6 +27,7 @@ Exemplo completo: `canais/historia/pilotos/1808-teste.json`.
 | `dados` | o que a cena mostra (muda conforme o tipo) |
 | `min_segundos` | opcional: segura a cena por mais tempo que a fala. Se a cena ficar 4 s ou mais sem nada novo na tela, o motor avisa e põe um reflexo dourado (nenhum trecho pode ficar parado por 5 s) |
 | `legenda` | opcional: `false` tira a legenda desta cena |
+| `permite_data` | opcional: `true` libera data recente nesta cena (só quando a data é parte da história). Sem isso, data de publicação, "edição", "hoje", dia/mês sem ano e ano recente na tela barram a ficha; na fala, dão aviso |
 
 Palavra-chave `quando`: em vários tipos, um elemento aparece **no instante em que a voz diz aquela palavra**
 (ex.: a cidade acende no mapa quando o narrador fala "Salvador").
