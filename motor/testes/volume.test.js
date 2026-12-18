@@ -28,13 +28,14 @@ test('alvo padrão −14 LUFS e −1 dBTP; o canal pode trocar', () => {
 // "fala" de teste: ruído com ritmo, num volume escolhido; `picos` acrescenta estalos fortes
 function audio(dir, nome, ganho, picos) {
   const arq = path.join(dir, nome);
-  const base = `anoisesrc=d=12:c=pink:a=${ganho},volume='0.6+0.4*sin(2*PI*4*t)':eval=frame`;
+  // semente fixa (seed): o ruído sai igual em toda execução, para o teste não depender de sorte
+  const base = `anoisesrc=d=12:c=pink:a=${Math.min(ganho, 1)}:seed=42,volume='0.6+0.4*sin(2*PI*4*t)':eval=frame,volume=${ganho > 1 ? ganho : 1}`;
   const f = picos ? `${base}[r];aevalsrc='0.95*sin(2*PI*1000*t)*lt(mod(t\\,2)\\,0.02)':d=12[p];[r][p]amix=inputs=2:normalize=0` : base;
   execFileSync(FFMPEG, ['-loglevel', 'error', '-y', '-filter_complex', f, '-ac', '2', arq]);
   return arq;
 }
 
-for (const [nome, ganho, picos] of [['baixo', 0.02, false], ['alto-com-picos', 0.9, true]]) {
+for (const [nome, ganho, picos] of [['baixo', 0.02, false], ['alto-com-picos', 2.5, true]]) {
   test(`áudio ${nome} sai em −14 LUFS (±1) com pico até −1 dBTP`, { timeout: 60000 }, () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fabrica-vol-'));
     const entrada = audio(dir, nome + '.wav', ganho, picos);

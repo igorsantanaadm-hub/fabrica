@@ -3,6 +3,7 @@
 // Uso:  node motor/producao.js canais/historia/pilotos/1808-teste.json [--formatos 16:9,9:16] [--rascunho] [--sem-render]
 //   --rascunho   render rápido em qualidade baixa (para conferir o desenho)
 //   --sem-render só monta os projetos HTML (abrir saida/<id>/<formato>/index.html no navegador para olhar)
+//   --revisor-aviso  deixa montar mesmo com erro do revisor de números (só para teste; o erro aparece com ❗)
 //
 // Passos: 1) lê a ficha e o pacote do canal  2) narra cada cena (com horário de cada palavra)
 //         3) calcula a linha do tempo  4) mistura voz + trilha  5) monta um projeto HyperFrames por formato
@@ -18,6 +19,7 @@ const FFMPEG = require('ffmpeg-static');
 const FFPROBE = require('ffprobe-static').path;
 const { TIPOS: TIPOS_MOTOR, AREA_SEGURA, esc, f2, norm } = require('./cenas');
 const { conferirVideo, conferirProjeto } = require('./conferir');
+const { revisarNumeros } = require('./revisor');
 
 const RAIZ = path.join(__dirname, '..');
 const FORMATOS = { '16:9': { L: 1920, A: 1080, res: 'landscape' }, '9:16': { L: 1080, A: 1920, res: 'portrait' } };
@@ -74,7 +76,9 @@ function datasNaTela(f, ano = new Date().getFullYear()) {
   return { erros, avisos };
 }
 
-function validarFicha(f, TIPOS = TIPOS_MOTOR) {
+// opcoes.revisorAviso: os erros do revisor de números viram aviso (só para testar fichas que ainda têm o erro,
+// como os pilotos do 1808 enquanto o Igor não decide a correção). Uso: --revisor-aviso
+function validarFicha(f, TIPOS = TIPOS_MOTOR, opcoes = {}) {
   const erros = [];
   if (f.versao !== 1) erros.push('versao deve ser 1');
   if (!f.id || !/^[\w-]+$/.test(f.id)) erros.push('id ausente ou com caracteres estranhos');
@@ -92,6 +96,12 @@ function validarFicha(f, TIPOS = TIPOS_MOTOR) {
   const datas = datasNaTela(f);
   datas.erros.forEach(e => erros.push(e + ' — data de publicação/edição envelhece o vídeo; tire, ou use "permite_data": true se for parte da história'));
   datas.avisos.forEach(a => log('⚠️  ' + a + ' (envelhece o vídeo; prefira "em dezembro de 2026" ou tire)'));
+  // revisor: número e data na tela batem com a fala (motor/revisor.js)
+  const rev = revisarNumeros(f);
+  const explica = ' — número/data da tela tem de bater com a fala; corrija a fala ou a tela, ou explique com "numero_ok": "motivo"';
+  if (opcoes.revisorAviso) rev.erros.forEach(e => log('❗ REVISOR (liberado por --revisor-aviso): ' + e + explica));
+  else rev.erros.forEach(e => erros.push(e + explica));
+  rev.avisos.forEach(a => log('⚠️  revisor: ' + a));
   if (erros.length) throw new Error('ficha com problema:\n- ' + erros.join('\n- '));
 }
 
@@ -478,10 +488,10 @@ function renderizar(pasta, saida, rascunho) {
 async function principal() {
   const args = process.argv.slice(2);
   const arqFicha = args.find(a => !a.startsWith('--'));
-  if (!arqFicha) { console.log('uso: node motor/producao.js <ficha.json> [--formatos 16:9,9:16] [--rascunho] [--sem-render]'); process.exit(1); }
+  if (!arqFicha) { console.log('uso: node motor/producao.js <ficha.json> [--formatos 16:9,9:16] [--rascunho] [--sem-render] [--revisor-aviso]'); process.exit(1); }
   const ficha = JSON.parse(fs.readFileSync(arqFicha, 'utf8'));
   const pacote = carregarCanal(ficha.canal), canal = pacote.conf;
-  validarFicha(ficha, pacote.tipos);
+  validarFicha(ficha, pacote.tipos, { revisorAviso: args.includes('--revisor-aviso') });
   const iF = args.indexOf('--formatos');
   const formatos = iF >= 0 ? args[iF + 1].split(',') : (canal.formatos || ['16:9']);
   formatos.forEach(f => { if (!FORMATOS[f]) throw new Error('formato desconhecido: ' + f); });

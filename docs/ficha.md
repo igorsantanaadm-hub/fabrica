@@ -27,6 +27,7 @@ Exemplo completo: `canais/historia/pilotos/1808-teste.json`.
 | `dados` | o que a cena mostra (muda conforme o tipo) |
 | `min_segundos` | opcional: segura a cena por mais tempo que a fala. Se a cena ficar 4 s ou mais sem nada novo na tela, o motor avisa e põe um reflexo dourado (nenhum trecho pode ficar parado por 5 s) |
 | `legenda` | opcional: `false` tira a legenda desta cena |
+| `numero_ok` | opcional: explica por que um número ou data da tela não bate com a fala (ex.: `"1808 é o ano da chegada, tema do vídeo"`). Sem isso, o revisor barra: ano falado diferente do ano escrito, ou o número em destaque (ano do título, valor da cena `numero`) que a fala não diz |
 | `permite_data` | opcional: `true` libera data recente nesta cena (só quando a data é parte da história). Sem isso, data de publicação, "edição", "hoje", dia/mês sem ano e ano recente na tela barram a ficha; na fala, dão aviso |
 
 Palavra-chave `quando`: em vários tipos, um elemento aparece **no instante em que a voz diz aquela palavra**

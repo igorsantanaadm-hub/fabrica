@@ -14,6 +14,8 @@ Para continuar em outro chat: abra a pasta `fabrica` e peça "leia docs/historia
 7. Retrato em pé no 16:9 aparece inteiro, com moldura e nome ao lado; pintura deitada no 9:16 vira panorâmica.
 8. Formato do piloto **"1808" aprovado pelo Igor** ("gostei do formato e da maneira que foi montado").
 9. Regra nova do revisor: **data ou número na tela tem de bater com a fala** (ou vir explicado).
+   Já está no motor (`motor/revisor.js`, 18/12/2026): barra a ficha antes de narrar e pega o 1807/1808 dos dois pilotos.
+   Para montar os pilotos até a correção: `--revisor-aviso`.
 
 ## Já existe
 - Motor (`motor/`) com 6 cenas: título, texto, número, linha do tempo, mapa com rota, foto/pintura.
