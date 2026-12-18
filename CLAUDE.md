@@ -30,5 +30,5 @@ A conferência automática (`motor/conferir.js`) checa o projeto antes do render
 definida em `motor/cenas.js` → `AREA_SEGURA`; nenhum trecho parado por 5 s ou mais) e o vídeo pronto (quadro 0 e último
 quadro não são pretos; no 9:16 o último quadro é igual ao primeiro, para o loop não ter corte seco; volume em −14 LUFS ±1 e pico até
 −1 dBTP, medidos com `ebur128`), e salva a capa
-em `saida/<id>/<id>-<formato>-quadro0.png`. Testes: `npm test`.
+em `saida/<id>/<id>-<formato>-quadro0.png`. Testes: `npm test`. Antes de publicar: `docs/checklist-publicacao.md`.
 Precisa de Node 22+ e Python com `edge-tts` (voz do protótipo, só uso interno).
