@@ -24,4 +24,11 @@ comentado em português, e pergunte antes de qualquer serviço, conta ou depend�
 ## Como rodar
 `node motor/producao.js canais/historia/pilotos/1808-teste.json` → `saida/<id>/<id>-16x9.mp4` e `-9x16.mp4`.
 `--sem-render` só monta o HTML (para olhar no navegador); `--rascunho` renderiza rápido em qualidade baixa.
+Antes de narrar, o revisor (`motor/revisor.js`) confere se número e data da tela batem com a fala; `--revisor-aviso`
+deixa montar mesmo com erro dele (só para teste, ex.: os pilotos do 1808 enquanto o 1807/1808 não é corrigido).
+A conferência automática (`motor/conferir.js`) checa o projeto antes do render (nenhum texto fora da área segura do 9:16,
+definida em `motor/cenas.js` → `AREA_SEGURA`; nenhum trecho parado por 5 s ou mais) e o vídeo pronto (quadro 0 e último
+quadro não são pretos; no 9:16 o último quadro é igual ao primeiro, para o loop não ter corte seco; volume em −14 LUFS ±1 e pico até
+−1 dBTP, medidos com `ebur128`), e salva a capa
+em `saida/<id>/<id>-<formato>-quadro0.png`. Testes: `npm test`. Antes de publicar: `docs/checklist-publicacao.md`.
 Precisa de Node 22+ e Python com `edge-tts` (voz do protótipo, só uso interno).
