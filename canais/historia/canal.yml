@@ -31,6 +31,9 @@ estilo:
   fonte_titulo: "Playfair Display"
   fonte_texto: "Inter"
 
+# Volume final (os dois formatos): −14 LUFS e pico real até −1 dBTP (padrão do motor). Para trocar:
+# volume: { lufs: -14, pico: -1 }
+
 # Fim do vídeo: nos formatos em loop (padrão: só o 9:16) o último quadro emenda no quadro 0, sem corte seco.
 # loop: ["9:16"]
 

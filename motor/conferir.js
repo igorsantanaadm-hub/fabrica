@@ -8,6 +8,7 @@
 //   2. nenhum texto fora da área segura do 9:16 (legenda, crédito, número, data)  → no projeto HTML, antes do render
 //   3. nenhum trecho de mais de ~5 s sem mudança visual (movimento mínimo)      → no projeto HTML, antes do render
 //   4. último quadro não é preto e, no 9:16 (loop), é igual ao primeiro         → no MP4
+//   5. volume em −14 LUFS (±1) e pico real até −1 dBTP, medidos com ebur128      → no MP4
 // A 2 e a 3 também rodam à parte:  node motor/conferir.js --projeto saida/H-1808-teste/9x16
 const fs = require('fs');
 const path = require('path');
@@ -250,11 +251,28 @@ function fimDoVideo(mp4, formato) {
   return res;
 }
 
+// ------------------------------------------------------------------ 5. volume
+// Mede o MP4 pronto (depois do render, que reconverte o áudio) com o medidor padrão EBU R128 do FFmpeg.
+const VOLUME_TOL = 1;      // LU de folga em torno do alvo
+const PICO_TOL = 0.3;      // dB de folga no pico (a conversão AAC mexe um pouco)
+function medirVolume(arq) {
+  const r = require('child_process').spawnSync(FFMPEG, ['-hide_banner', '-nostats', '-i', arq, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8', timeout: 300000 });
+  const resumo = (r.stderr || '').split('Summary:').pop();
+  const I = resumo.match(/I:\s*(-?[\d.]+) LUFS/), P = resumo.match(/True peak:\s*Peak:\s*(-?[\d.]+|-inf) dBFS/);
+  return { lufs: I ? Number(I[1]) : NaN, pico: P ? Number(P[1]) : NaN };
+}
+function volume(mp4, alvo = { lufs: -14, pico: -1 }) {
+  const v = medirVolume(mp4);
+  const ok = Math.abs(v.lufs - alvo.lufs) <= VOLUME_TOL && v.pico <= alvo.pico + PICO_TOL;
+  return { nome: `volume em ${alvo.lufs} LUFS (±${VOLUME_TOL}) e pico até ${alvo.pico} dBTP`, ok, medido: v,
+    detalhe: `medido ${v.lufs.toFixed(1)} LUFS, pico real ${v.pico.toFixed(1)} dBTP` };
+}
+
 // Roda todas as conferências num vídeo e imprime o resultado. Devolve true se tudo passou.
-function conferirVideo(mp4, { salvarCapa = true, imprimir = true } = {}) {
+function conferirVideo(mp4, { salvarCapa = true, imprimir = true, volume: alvoVolume } = {}) {
   const formato = /9x16/.test(path.basename(mp4)) ? '9:16' : '16:9';
   if (salvarCapa) salvarQuadro(mp4, 0, mp4.replace(/\.mp4$/i, '') + '-quadro0.png');
-  const resultados = [quadroZero(mp4)].concat(fimDoVideo(mp4, formato));
+  const resultados = [quadroZero(mp4)].concat(fimDoVideo(mp4, formato), [volume(mp4, alvoVolume)]);
   if (imprimir) {
     console.log('conferência de ' + path.basename(mp4) + ':');
     resultados.forEach(r => console.log('  ' + (r.ok ? '✅' : '❌') + ' ' + r.nome + ' — ' + r.detalhe));
@@ -279,4 +297,4 @@ if (require.main === module) (async () => {
   }
   process.exit(tudoOk ? 0 : 1);
 })().catch(e => { console.error('❌ ' + e.message); process.exit(1); });
-module.exports = { conferirVideo, quadroZero, brilhoDoQuadro, QUADRO0, conferirAreaSegura, conferirProjeto, fimDoVideo, fracaoDiferente, foraDaArea, mudouVisivel, trechosParados, caminhoDoNavegador, PARADO_MAX };
+module.exports = { conferirVideo, quadroZero, brilhoDoQuadro, QUADRO0, conferirAreaSegura, conferirProjeto, fimDoVideo, medirVolume, volume, fracaoDiferente, foraDaArea, mudouVisivel, trechosParados, caminhoDoNavegador, PARADO_MAX };

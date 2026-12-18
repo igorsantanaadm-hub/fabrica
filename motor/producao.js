@@ -138,6 +138,32 @@ function linhaDoTempo(ficha, vozes) {
 }
 
 // ------------------------------------------------------------------ 4. áudio: vozes no lugar certo + trilha que abaixa sob a voz
+// Volume padronizado (nos outros robôs uns vídeos saíam com −14 LUFS e outros com −21): alvo de −14 LUFS e pico real
+// de no máximo −1 dBTP nos dois formatos. O YouTube não publica o número, mas as medições públicas mostram que ele
+// abaixa o que passa de ~−14 e não aumenta o que fica abaixo; Reels/TikTok não têm número oficial e −14 é a prática.
+// O canal pode trocar no canal.yml:  volume: { lufs: -14, pico: -1 }
+const VOLUME_PADRAO = { lufs: -14, pico: -1 };
+const alvoDeVolume = canal => Object.assign({}, VOLUME_PADRAO, (canal && canal.volume) || {});
+
+// Ajuste em DUAS passadas (mais preciso que uma): 1) mede o volume da mistura; 2) aplica um ganho só, linear (sem
+// "bombear" o som), com o limite de pico. Se o ganho linear estourasse o pico, o próprio FFmpeg usa o modo dinâmico.
+function normalizarVolume(entrada, destino, alvo) {
+  const base = `loudnorm=I=${alvo.lufs}:TP=${alvo.pico}:LRA=11`;
+  const r = require('child_process').spawnSync(FFMPEG, ['-hide_banner', '-nostats', '-i', entrada, '-af', base + ':print_format=json', '-f', 'null', '-'], { encoding: 'utf8', timeout: 300000 });
+  const m = (r.stderr || '').match(/\{[\s\S]*?"input_i"[\s\S]*?\}/);
+  if (!m) throw new Error('não consegui medir o volume da mistura (loudnorm)');
+  const med = JSON.parse(m[0]);
+  // áudio mudo (ou quase): não há o que ajustar; copia sem mexer e avisa (a conferência do MP4 vai reprovar o volume)
+  if (!isFinite(Number(med.input_i)) || Number(med.input_i) < -70) {
+    log('⚠️  volume: a mistura está muda (' + med.input_i + ' LUFS); confira a narração');
+    execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-i', entrada, '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', destino]);
+    return { antes: Number(med.input_i) };
+  }
+  const filtro = `${base}:measured_I=${med.input_i}:measured_TP=${med.input_tp}:measured_LRA=${med.input_lra}:measured_thresh=${med.input_thresh}:offset=${med.target_offset}:linear=true`;
+  execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-i', entrada, '-af', filtro, '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', destino], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 300000 });
+  return { antes: Number(med.input_i) };
+}
+
 function misturarAudio(linha, canal, destino) {
   const T = linha.total;
   const ent = [], filtros = [];
@@ -155,8 +181,14 @@ function misturarAudio(linha, canal, destino) {
     + linha.cenas.map((_, i) => `[v${i}]`).join('') + `amix=inputs=${n}:normalize=0:duration=longest,apad=whole_dur=${f2(T)}[voz];[voz]asplit=2[vA][vB];`
     + `[${n}:a]aformat=channel_layouts=stereo,lowpass=f=1400,aecho=0.8:0.7:120|260:0.3|0.2,volume=0.9,afade=t=in:d=2,afade=t=out:st=${f2(Math.max(0, T - 2.5))}:d=2.5[mus];`
     + `[mus][vB]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=500[musd];`
-    + `[vA][musd]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11[a]`;
-  execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y'].concat(ent, ['-filter_complex', filtro, '-map', '[a]', '-t', f2(T), '-c:a', 'aac', '-b:a', '192k', destino]), { stdio: ['ignore', 'ignore', 'pipe'], timeout: 300000 });
+    + `[vA][musd]amix=inputs=2:normalize=0:duration=first[a]`;
+  // mistura sem ajuste num arquivo intermediário (WAV, sem perda) e depois o volume em duas passadas
+  const bruto = destino.replace(/\.[^.]+$/, '') + '-mistura.wav';
+  execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y'].concat(ent, ['-filter_complex', filtro, '-map', '[a]', '-t', f2(T), '-c:a', 'pcm_s16le', bruto]), { stdio: ['ignore', 'ignore', 'pipe'], timeout: 300000 });
+  const alvo = alvoDeVolume(canal);
+  const r = normalizarVolume(bruto, destino, alvo);
+  fs.rmSync(bruto, { force: true });
+  log(`volume: mistura em ${r.antes.toFixed(1)} LUFS → alvo ${alvo.lufs} LUFS, pico até ${alvo.pico} dBTP`);
 }
 
 // ------------------------------------------------------------------ 5. legenda
@@ -474,7 +506,7 @@ async function principal() {
     const t0 = Date.now();
     renderizar(pasta, mp4, args.includes('--rascunho'));
     log(fmt + ' pronto em ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s: ' + mp4);
-    if (!conferirVideo(mp4)) conferenciaOk = false;
+    if (!conferirVideo(mp4, { volume: alvoDeVolume(canal) })) conferenciaOk = false;
   }
   // o vídeo fica salvo mesmo com conferência falhando, mas o comando termina com erro para ninguém publicar sem ver
   if (!conferenciaOk) { console.error('❌ a conferência automática achou problema (veja as linhas ❌ acima)'); process.exitCode = 1; }
@@ -483,4 +515,4 @@ async function principal() {
 if (require.main === module) {
   principal().catch(e => { console.error('❌ ' + e.message); process.exit(1); });
 }
-module.exports = { datasNaTela, EMENDA_S, TELA_FINAL_MAX, momentosDeMudanca, batidasDeMovimento, validarFicha, linhaDoTempo, trechosDeLegenda, palavrasEscritas, montarProjeto, carregarCanal, FORMATOS };
+module.exports = { normalizarVolume, alvoDeVolume, VOLUME_PADRAO, datasNaTela, EMENDA_S, TELA_FINAL_MAX, momentosDeMudanca, batidasDeMovimento, validarFicha, linhaDoTempo, trechosDeLegenda, palavrasEscritas, montarProjeto, carregarCanal, FORMATOS };
