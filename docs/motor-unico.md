@@ -10,7 +10,9 @@ Uma correção feita em um não chega aos outros. Exemplo de 21 e 22/12, pelos a
 | Robô | Vídeos recentes |
 |---|---|
 | Giro 60 (já recebeu a correção) | sem avisos |
-| Varzeiro (ainda não recebeu) | começa e termina com a tela preta; imagem parada por 5,8 a 8,8 s |
+| Varzeiro (ainda não recebeu) | os seis conferidos começam e terminam com a tela preta e têm imagem parada por 5,8 a 10,5 s |
+| Sabia Não (ainda não recebeu) | os dois conferidos começam e terminam com a tela preta |
+| E Você? (ainda não recebeu) | o vídeo comum começa e termina com a tela preta; a história desenhada saiu sem avisos |
 
 Comparação linha a linha dos arquivos de Sabia Não, Giro 60, Varzeiro e E Você? (pasta `robo/`):
 
@@ -42,11 +44,13 @@ Os três primeiros grupos podem virar um só. O último **deve continuar separad
 **Ficam de fora por enquanto:** as histórias desenhadas do E Você? (Python) e o 3D do Jararaca. Funcionam e são únicos.
 
 ## O que não deve esperar a união
-A tela preta e os trechos parados do Varzeiro. Conferir também o E Você?: o código da montagem ainda escurece o começo e o fim.
-É correção pequena, já feita no Giro 60 (`robo/video.js`, `filtroImagem`).
+A tela preta do Varzeiro, do Sabia Não e do E Você?, e os trechos parados do Varzeiro. A correção da tela preta é pequena
+e já foi feita no Giro 60 (`robo/video.js`, `filtroImagem`).
 
 ## Decisões do Igor
-1. **Fábrica pública ou privada?** Em 11/12 ficou decidido deixá-la privada, com render na Oracle. Pública, os robôs
-   baixam o motor sem chave e o render no GitHub não gasta minutos. Privada, cada robô precisa de uma chave de acesso.
-   Sugestão: **continuar pública** e deixar só segredos e pautas nos repositórios dos canais.
+1. **Fábrica privada (recomendado, igual à decisão de 11/12).** Público deixa à vista como os vídeos são feitos. A fábrica
+   ainda não usa o GitHub Actions, então fechá-la não gasta minutos. Quando os robôs passarem a baixar o motor, cada um
+   precisa de uma chave só de leitura, guardada no GitHub Secrets.
+   Os robôs também estão públicos (em 22/12), com as instruções dadas à IA. Fechá-los **só depois** do render na Oracle:
+   privado, o GitHub dá 2.000 minutos por mês para a conta toda, e só o Giro 60 usa cerca de 900 a 1.200.
 2. **Qual robô testa a fase 1?** Sugestão: Giro 60.
