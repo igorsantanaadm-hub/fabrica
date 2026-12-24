@@ -36,7 +36,8 @@ que roda na própria máquina (licença Apache, uso comercial liberado).
 
 ## O que é conferido sozinho
 Ficha válida, quadro 0 não preto, volume −14 LUFS, pico até −1 dBTP e duração. **Ouvir a voz e conferir os números nas fontes
-continua sendo tarefa de gente** (`docs/checklist-publicacao.md`). O loop do 9:16 não se aplica: estes vídeos terminam numa piada.
+continua sendo tarefa de gente** (`docs/checklist-publicacao.md`). A área segura da fábrica **não** é conferida
+aqui: a legenda do motor fica a ~72% da altura (a regra é até 65%) e os títulos passam da margem direita. O loop do 9:16 não se aplica: estes vídeos terminam numa piada.
 
 ## Créditos e licença
 Motor: **Histórias em código**, de LABS (github.com/paullabs/historias-em-codigo), numa versão fixa que `instalar.sh` baixa para
