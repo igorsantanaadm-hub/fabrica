@@ -55,5 +55,23 @@ canal configurar `chamada` no `canal.yml` (desligada por padrão).
   e a própria pintura desfocada ao fundo — para não cortar o rosto. `enquadramento` força um dos dois jeitos.
 - Toda imagem do acervo do canal fica registrada em `canais/<canal>/acervo/acervo.json` (autor, data, licença, origem).
 
+## Variações visuais em 3D (só no 9:16)
+Sete cenas de abertura que servem para **qualquer canal**: a cara muda pelas cores e fontes do `canal.yml`.
+Todas aceitam `titulo` (palavras entre `*asteriscos*` saem na cor de destaque) e `aviso` (letra pequena).
+
+| Tipo | Mostra | `dados` |
+|---|---|---|
+| `painel` | painel de aeroporto que vira as letras | `antes` e `linhas` (3 linhas de até 9 letras), `destaque` (qual linha, começando do 0) |
+| `domino` | fila de dominós que cai até a peça final | `etiquetas` (3 palavras), `fim` |
+| `placar` | placar de LED do estádio, com bola | `linha1`, `casa`, `fora`, `gols`: [[segundo, casa, fora]…], `linha3` |
+| `balanca` | balança que recebe blocos dos dois lados | `lado_a`, `lado_b`, `pesos` (`3` = equilibrada; `[1, 4]` = pende). **No E Você? é sempre equilibrada** |
+| `mergulho` | descida da superfície ao fundo do mar, com contador | `numero`, `unidade`, `arquivo` (mascote), `quando` |
+| `vitrine` | produto girando com etiqueta de preço | `preco_de`, `preco_por`, `arquivo` (foto sem fundo), `aviso`, `quando` (palavra em que o preço vira) |
+| `astrolabio` | anéis de ouro e tambores que giram até o ano | `de`, `ano`, `quando` |
+
+- Cada canal tem a sua lista em `canal.yml` → `visuais`. `escolherVisual` (em `motor/variacoes.js`) escolhe a próxima sem repetir a última.
+- Ver sem voz e sem publicar: `node ferramentas/previa-visual.js todos` (fotos) ou com `--mp4` (vídeo). Sai em `saida/visuais/`.
+- O 3D usa o Three.js (grátis, licença MIT) e só entra na página quando a ficha usa uma dessas cenas.
+
 ## Próximos tipos previstos
 desenho à mão (Rough.js), personagem 2D falando, cena 3D simples, vídeo de banco, captura de tela, cena gerada por IA.

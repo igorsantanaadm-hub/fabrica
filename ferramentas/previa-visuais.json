@@ -1,0 +1,37 @@
+{
+  "giro60": [
+    {"tipo": "painel", "titulo": "Giro da *manhã*", "antes": ["GIRO", "60"], "linhas": ["PIX", "MUDA", "PRA VOCÊ"], "destaque": 2},
+    {"tipo": "astrolabio", "titulo": "Do Real *ao Pix*", "de": "1994", "ano": "2020"},
+    {"tipo": "domino", "titulo": "O efeito no seu *bolso*", "etiquetas": ["JUROS", "CRÉDITO", "PREÇO"], "fim": "VOCÊ"}
+  ],
+  "jararaca": [
+    {"tipo": "domino", "titulo": "Na conta de *quem?*", "etiquetas": ["IMPOSTO", "FRETE", "PREÇO"], "fim": "VOCÊ"},
+    {"tipo": "painel", "titulo": "Próxima *parada*", "antes": ["SEU", "BOLSO"], "linhas": ["MAIS", "UM", "IMPOSTO"], "destaque": 2},
+    {"tipo": "balanca", "titulo": "O que *pesa* mais?", "lado_a": "SALÁRIO", "lado_b": "IMPOSTO", "pesos": [1, 4]}
+  ],
+  "varzeiro": [
+    {"tipo": "placar", "titulo": "Giro da *bola*", "linha1": "VARZEIRO", "casa": "CASA", "fora": "FORA", "gols": [[0, 0, 0], [1.7, 1, 0]], "linha3": "VALENDO"},
+    {"tipo": "painel", "titulo": "Mercado da *bola*", "antes": ["", "VAI", ""], "linhas": ["CHEGOU", "OU", "SAIU?"], "destaque": 2},
+    {"tipo": "domino", "titulo": "Um tropeço *muda tudo*", "etiquetas": ["GOL", "VIRADA", "TABELA"], "fim": "TÍTULO"}
+  ],
+  "e-voce": [
+    {"tipo": "balanca", "titulo": "Devolve ou *fica?*", "lado_a": "DEVOLVO", "lado_b": "FICO"},
+    {"tipo": "domino", "titulo": "Uma *escolha* só", "etiquetas": ["ACHEI", "PENSEI", "DECIDI"], "fim": "E VOCÊ?"},
+    {"tipo": "painel", "titulo": "O *debate* é", "antes": ["SIM", "OU", "NÃO"], "linhas": ["E VOCÊ?", "O QUE", "FARIA?"], "destaque": 0}
+  ],
+  "sabia-nao": [
+    {"tipo": "mergulho", "titulo": "Onde o Sol *não chega*", "numero": 1000, "unidade": "m", "arquivo": "../canais/sabia-nao/marca/polvo-surpreso.png"},
+    {"tipo": "painel", "titulo": "Você *acredita?*", "antes": ["SABIA", "NÃO?", ""], "linhas": ["VERDADE", "OU", "MITO?"], "destaque": 2},
+    {"tipo": "domino", "titulo": "Uma coisa *puxa* a outra", "etiquetas": ["COMO?", "QUANDO?", "POR QUÊ?"], "fim": "SABIA?"}
+  ],
+  "fafito": [
+    {"tipo": "vitrine", "titulo": "Olha esse *preço!*", "preco_de": "R$ 199", "preco_por": "R$ 129", "aviso": "Preço de exemplo, sujeito a alteração"},
+    {"tipo": "painel", "titulo": "Última *chamada*", "antes": ["OFERTA", "", ""], "linhas": ["OFERTA", "POR TEMPO", "LIMITADO"], "destaque": 2},
+    {"tipo": "domino", "titulo": "Preço em *queda*", "etiquetas": ["R$ 199", "R$ 159", "R$ 129"], "fim": "OFERTA", "aviso": "Preço de exemplo, sujeito a alteração"}
+  ],
+  "historia": [
+    {"tipo": "astrolabio", "titulo": "A corte *atravessa* o mar", "de": "1500", "ano": "1808"},
+    {"tipo": "domino", "titulo": "Um passo *leva* ao outro", "etiquetas": ["GUERRA", "FUGA", "CORTE"], "fim": "BRASIL"},
+    {"tipo": "balanca", "titulo": "Ficar ou *partir?*", "lado_a": "FICAR", "lado_b": "PARTIR"}
+  ]
+}

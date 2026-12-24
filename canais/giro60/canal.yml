@@ -34,6 +34,10 @@ estilo:
   ouro: "#FFD166"
   lacre: "#E63946"
   cor_legenda: "#FFD166"
+  escuro: "#0B1F3A"
+  piso: "#13315C"
+  peca2: "#F4F6FA"
+  sobre_peca2: "#0B1F3A"
   fonte_titulo: "Archivo"
   fonte_texto: "Archivo"
   editorias:
@@ -49,3 +53,6 @@ editorial:
   - Número na tela tem de bater com a fala (ou vir com rótulo que explique).
   - Dado de mercado ou clima com fonte oficial na tela (Banco Central, IBGE, Simepar…).
   - Foto real só com licença registrada no acervo.json; nunca rosto de pessoa real feito por IA.
+
+# Rodízio de cenas de abertura (motor/variacoes.js): nunca repete a última usada
+visuais: [painel, astrolabio, domino]

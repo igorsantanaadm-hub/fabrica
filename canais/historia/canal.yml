@@ -28,6 +28,10 @@ estilo:
   ouro: "#D4AF37"
   lacre: "#B23A27"
   mar: "#1B262C"
+  escuro: "#2B2118"
+  piso: "#2A2016"
+  peca2: "#5B4322"
+  caixa_alta: false
   fonte_titulo: "Playfair Display"
   fonte_texto: "Inter"
 
@@ -52,3 +56,6 @@ editorial:
   - Todo fato com fonte; número ou data contestada aparece como estimativa ("entre 10 e 15 mil").
   - Imagem histórica só em domínio público ou licença que permita uso comercial, sempre com crédito.
   - Reconstituição feita por IA, quando houver, marcada na tela.
+
+# Rodízio de cenas de abertura (motor/variacoes.js): nunca repete a última usada
+visuais: [astrolabio, domino, balanca]
