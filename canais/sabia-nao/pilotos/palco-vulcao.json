@@ -13,76 +13,87 @@
     "titulo": "O ano sem verão",
     "textos": [],
     "receita": {
-     "ideia": "Um vulcão gigante solta fumaça no céu cobrindo o sol.",
-     "cenario": "por_do_sol",
+     "ideia": "Um vulcão em erupção lança cinzas que tapam o sol brilhante no céu",
+     "cenario": "montanhas",
      "elementos": [
       {
-       "id": "vulcao",
+       "id": "vulcao_capa",
        "peca": "volcano",
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
-       "altura": 60,
-       "tam": 48,
-       "x": 34,
+       "altura": 0,
+       "tam": 46.56,
+       "x": 27,
        "camada": 0,
-       "quando": "",
-       "entra": "ja_esta",
-       "acoes": []
-      },
-      {
-       "id": "sol",
-       "peca": "sun-with-face",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 75,
-       "tam": 25,
-       "x": 75,
-       "camada": -1,
        "quando": "",
        "entra": "ja_esta",
        "acoes": [
         {
-         "faz": "some",
+         "faz": "treme",
          "quando": "apagar"
         }
        ]
       },
       {
-       "id": "fumaca",
+       "id": "sol_capa",
+       "peca": "sun",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 72.11320754716982,
+       "tam": 28.329369919999998,
+       "x": 55,
+       "camada": -1,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": [
+        {
+         "faz": "encolhe",
+         "quando": "apagar"
+        }
+       ]
+      },
+      {
+       "id": "fuma_capa",
        "peca": "cloud",
        "quantos": 1,
        "forma": "fila",
        "apoio": "ar",
-       "altura": 60,
-       "tam": 30,
-       "x": 66,
+       "altura": 66,
+       "tam": 34.681574,
+       "x": 81.1229,
        "camada": 1,
        "quando": "apagar",
-       "entra": "brota",
+       "entra": "esquerda",
        "acoes": [
         {
          "faz": "cresce",
-         "quando": "apagar"
+         "quando": "sol"
         }
        ]
       }
      ],
      "efeitos": [
       {
-       "tipo": "fumaca",
-       "em": "vulcao",
+       "tipo": "cinzas",
+       "em": "vulcao_capa",
        "quando": "vulcao"
       }
      ],
      "fluxos": [],
      "camera": {
-      "faz": "aproxima",
-      "em": "vulcao",
+      "faz": "treme",
+      "em": "vulcao_capa",
       "quando": "apagar"
      },
-     "passagem": "circulo"
+     "mascote": {
+      "humor": "curioso",
+      "lugar": "direita",
+      "quando": "apagar",
+      "depois": "assustado"
+     },
+     "passagem": "faixas"
     }
    }
   },
@@ -96,52 +107,47 @@
      "1815"
     ],
     "receita": {
-     "ideia": "O ano 1815 aparece enquanto o vulcão Tambora entra em erupção violenta.",
-     "cenario": "raios",
+     "ideia": "O calendário mostra 1815 enquanto o vulcão Tambora entra em erupção",
+     "cenario": "dia",
      "elementos": [
-      {
-       "id": "cal",
-       "especial": "calendario",
-       "texto": "1815",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 70,
-       "tam": 30,
-       "x": 25,
-       "camada": 1,
-       "quando": "",
-       "entra": "pula",
-       "acoes": []
-      },
       {
        "id": "tambora",
        "peca": "volcano",
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
-       "altura": 60,
-       "tam": 50,
-       "x": 65,
+       "altura": 0,
+       "tam": 46,
+       "x": 55,
        "camada": 0,
        "quando": "",
-       "entra": "pula",
+       "entra": "ja_esta",
        "acoes": [
         {
          "faz": "treme",
          "quando": "erupcao"
         }
        ]
+      },
+      {
+       "id": "data_1815",
+       "especial": "calendario",
+       "texto": "1815",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 70,
+       "tam": 26,
+       "x": 22,
+       "camada": 0,
+       "quando": "quinze",
+       "entra": "cai",
+       "acoes": []
       }
      ],
      "efeitos": [
       {
        "tipo": "lava",
-       "em": "tambora",
-       "quando": "erupcao"
-      },
-      {
-       "tipo": "faiscas",
        "em": "tambora",
        "quando": "erupcao"
       }
@@ -152,9 +158,14 @@
       "em": "tambora",
       "quando": "erupcao"
      },
-     "passagem": "faixas"
+     "mascote": {
+      "humor": "preocupado",
+      "lugar": "esquerda",
+      "quando": "erupcao"
+     },
+     "passagem": "circulo"
     },
-    "passagem_antes": "circulo"
+    "passagem_antes": "faixas"
    }
   },
   {
@@ -163,9 +174,11 @@
    "fala": "Isso lançou gases e enxofre direto na atmosfera do planeta.",
    "dados": {
     "titulo": "Gases na atmosfera",
-    "textos": [],
+    "textos": [
+     "enxofre"
+    ],
     "receita": {
-     "ideia": "O planeta Terra flutua no espaço expelindo gases tóxicos para a atmosfera.",
+     "ideia": "Nuvens de enxofre sobem do planeta até a atmosfera.",
      "cenario": "espaco",
      "elementos": [
       {
@@ -173,31 +186,34 @@
        "peca": "globe-showing-americas",
        "quantos": 1,
        "forma": "fila",
-       "apoio": "ar",
-       "altura": 48.113207547169814,
-       "tam": 44.44444444444444,
-       "x": 50,
+       "apoio": "chao",
+       "altura": 0,
+       "tam": 44,
+       "x": 36,
        "camada": 0,
        "quando": "",
        "entra": "pula",
        "acoes": [
         {
-         "faz": "gira",
-         "quando": "planeta"
+         "faz": "treme",
+         "quando": "atmosfera"
         }
        ]
       },
       {
-       "id": "gases",
-       "peca": "cloud",
+       "id": "nuvem_enxofre",
+       "especial": "gas",
+       "gas": "enxofre",
+       "cor": "#C9A227",
+       "texto": "enxofre",
        "quantos": 1,
        "forma": "fila",
        "apoio": "ar",
-       "altura": 65,
-       "tam": 24,
-       "x": 22,
-       "camada": 1,
-       "quando": "gases",
+       "altura": 68,
+       "tam": 30,
+       "x": 64,
+       "camada": 0,
+       "quando": "enxofre",
        "entra": "brota",
        "acoes": [
         {
@@ -205,40 +221,26 @@
          "quando": "atmosfera"
         }
        ]
-      },
-      {
-       "id": "enxofre",
-       "peca": "drop-of-blood",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 65,
-       "tam": 18,
-       "x": 78,
-       "camada": 1,
-       "quando": "enxofre",
-       "entra": "cai",
-       "acoes": []
       }
      ],
-     "efeitos": [
-      {
-       "tipo": "fumaca",
-       "em": "gases",
-       "quando": "atmosfera"
-      }
-     ],
+     "efeitos": [],
      "fluxos": [
       {
        "de": "terra",
-       "para": "gases",
+       "para": "nuvem_enxofre",
        "quando": "lancou",
-       "peca": "droplet"
+       "cor": "#C9A227"
       }
      ],
+     "mascote": {
+      "humor": "pensando",
+      "lugar": "direita",
+      "quando": "atmosfera",
+      "depois": "preocupado"
+     },
      "passagem": "onda"
     },
-    "passagem_antes": "faixas"
+    "passagem_antes": "circulo"
    }
   },
   {
@@ -249,74 +251,90 @@
     "titulo": "Luz do sol bloqueada",
     "textos": [],
     "receita": {
-     "ideia": "Nuvens cinzas cobrem a luz do sol e o termômetro despenca congelado.",
-     "cenario": "dia",
+     "ideia": "Uma nuvem escura avança cobrindo o sol e o termômetro despenca indicando queda de temperatura",
+     "cenario": "por_do_sol",
      "elementos": [
       {
-       "id": "sol_dia",
+       "id": "sol_brilhante",
        "peca": "sun",
        "quantos": 1,
        "forma": "fila",
        "apoio": "ar",
        "altura": 70,
        "tam": 32,
-       "x": 30,
+       "x": 72,
        "camada": -1,
        "quando": "",
-       "entra": "pula",
-       "acoes": []
-      },
-      {
-       "id": "gases_cobertura",
-       "peca": "cloud",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 66,
-       "tam": 38,
-       "x": 20,
-       "camada": 0,
-       "quando": "bloquearam",
-       "entra": "esquerda",
+       "entra": "ja_esta",
        "acoes": [
         {
-         "faz": "anda",
-         "quando": "bloquearam",
-         "para_x": 30
+         "faz": "encolhe",
+         "quando": "bloquearam"
         }
        ]
       },
       {
-       "id": "termo",
-       "especial": "termometro",
-       "de": 80,
-       "ate": 10,
+       "id": "nuvem_gases",
+       "peca": "cloud",
        "quantos": 1,
        "forma": "fila",
        "apoio": "ar",
-       "altura": 48.113207547169814,
-       "tam": 21.16402116402116,
-       "x": 75,
+       "altura": 61.9245283018868,
+       "tam": 42,
+       "x": 22,
        "camada": 1,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": [
+        {
+         "faz": "anda",
+         "quando": "bloquearam",
+         "para_x": 72
+        }
+       ]
+      },
+      {
+       "id": "termometro_queda",
+       "especial": "termometro",
+       "de": 35,
+       "ate": 0,
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 0,
+       "tam": 24,
+       "x": 22,
+       "camada": 0,
        "quando": "derrubaram",
-       "entra": "cai",
+       "entra": "brota",
        "acoes": []
       }
      ],
      "efeitos": [
       {
+       "tipo": "escurece",
+       "em": "sol_brilhante",
+       "quando": "bloquearam"
+      },
+      {
        "tipo": "gela",
-       "em": "termo",
-       "quando": "temperaturas"
+       "em": "termometro_queda",
+       "quando": "derrubaram"
       }
      ],
      "fluxos": [],
      "camera": {
       "faz": "aproxima",
-      "em": "termo",
-      "quando": "temperaturas"
+      "em": "termometro_queda",
+      "quando": "derrubaram"
      },
-     "passagem": "bolhas"
+     "mascote": {
+      "humor": "surpreso",
+      "lugar": "esquerda",
+      "quando": "derrubaram",
+      "depois": "triste"
+     },
+     "passagem": "tentaculos"
     },
     "passagem_antes": "onda"
    }
@@ -327,29 +345,47 @@
    "fala": "Por isso, mil oitocentos e dezesseis virou o Ano Sem Verão, com neve e geadas na América do Norte e na Europa.",
    "dados": {
     "titulo": "Neve no verão",
-    "textos": [],
+    "textos": [
+     "1816"
+    ],
     "receita": {
-     "ideia": "Uma casa de campo fica coberta de neve e um boneco de neve brota.",
+     "ideia": "Uma casa de campo fica congelada e recebe um selo marcado 1816.",
      "cenario": "neve",
      "elementos": [
       {
-       "id": "casa_neve",
+       "id": "casa_campo",
        "peca": "house-with-garden",
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
-       "altura": 60,
+       "altura": 0,
        "tam": 42,
-       "x": 28,
+       "x": 51,
        "camada": 0,
        "quando": "",
        "entra": "pula",
        "acoes": [
         {
          "faz": "treme",
-         "quando": "geadas"
+         "quando": "neve"
         }
        ]
+      },
+      {
+       "id": "selo_1816",
+       "especial": "selo",
+       "texto": "1816",
+       "tom": "ruim",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 75,
+       "tam": 34,
+       "x": 23,
+       "camada": 0,
+       "quando": "dezesseis",
+       "entra": "cai",
+       "acoes": []
       },
       {
        "id": "boneco",
@@ -357,40 +393,32 @@
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
-       "altura": 60,
-       "tam": 28,
-       "x": 75,
-       "camada": 1,
+       "altura": 0,
+       "tam": 25,
+       "x": 80,
+       "camada": 0,
        "quando": "neve",
-       "entra": "brota",
-       "acoes": []
-      },
-      {
-       "id": "nuvem_neve",
-       "peca": "cloud-with-snow",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 74.15094339622642,
-       "tam": 30,
-       "x": 52,
-       "camada": 1,
-       "quando": "ano",
-       "entra": "cai",
+       "entra": "pula",
        "acoes": []
       }
      ],
      "efeitos": [
       {
        "tipo": "neve",
-       "em": "nuvem_neve",
+       "em": "casa_campo",
        "quando": "neve"
       }
      ],
      "fluxos": [],
-     "passagem": "tentaculos"
+     "mascote": {
+      "humor": "desconfiado",
+      "lugar": "centro",
+      "quando": "neve",
+      "depois": "assustado"
+     },
+     "passagem": "bolhas"
     },
-    "passagem_antes": "bolhas"
+    "passagem_antes": "tentaculos"
    }
   },
   {
@@ -401,21 +429,21 @@
     "titulo": "Neve no *verão*",
     "textos": [],
     "receita": {
-     "ideia": "Uma pessoa treme no frio enquanto tenta comer sorvete na neve.",
-     "cenario": "montanhas",
+     "ideia": "Um homem comum congelando de frio no verão veste um casaco pesado",
+     "cenario": "cidade",
      "elementos": [
       {
-       "id": "pessoa_frio",
-       "peca": "man",
+       "id": "homem_frio",
+       "peca": "man-standing",
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
-       "altura": 60,
-       "tam": 36,
-       "x": 35,
+       "altura": 0,
+       "tam": 34,
+       "x": 42,
        "camada": 0,
        "quando": "",
-       "entra": "pula",
+       "entra": "ja_esta",
        "acoes": [
         {
          "faz": "treme",
@@ -424,60 +452,52 @@
        ]
       },
       {
-       "id": "sorvete",
-       "peca": "shaved-ice",
+       "id": "casaco_neve",
+       "peca": "coat",
        "quantos": 1,
        "forma": "fila",
-       "apoio": "ar",
-       "altura": 35,
-       "tam": 22,
-       "x": 65,
-       "camada": 1,
+       "apoio": "chao",
+       "altura": 0,
+       "tam": 26,
+       "x": 76,
+       "camada": 0,
        "quando": "verao",
-       "entra": "pula",
+       "entra": "brota",
        "acoes": [
         {
-         "faz": "encolhe",
+         "faz": "balanca",
          "quando": "neve"
         }
        ]
-      },
-      {
-       "id": "sol_frio",
-       "peca": "sun-behind-rain-cloud",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 75,
-       "tam": 25,
-       "x": 80,
-       "camada": 0,
-       "quando": "",
-       "entra": "pula",
-       "acoes": []
       }
      ],
      "efeitos": [
       {
        "tipo": "gela",
-       "em": "pessoa_frio",
+       "em": "homem_frio",
+       "quando": "neve"
+      },
+      {
+       "tipo": "neve",
+       "em": "homem_frio",
        "quando": "neve"
       }
      ],
      "fluxos": [],
      "camera": {
       "faz": "aproxima",
-      "em": "pessoa_frio",
-      "quando": "aguentaria"
+      "em": "homem_frio",
+      "quando": "neve"
      },
      "mascote": {
-      "humor": "surpreso",
-      "lugar": "centro",
-      "quando": "aguentaria"
+      "humor": "curioso",
+      "lugar": "direita",
+      "quando": "neve",
+      "depois": "pensando"
      },
-     "passagem": "onda"
+     "passagem": "faixas"
     },
-    "passagem_antes": "tentaculos"
+    "passagem_antes": "bolhas"
    }
   }
  ]

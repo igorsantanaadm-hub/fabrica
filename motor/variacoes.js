@@ -90,7 +90,7 @@ function preparar(ficha, est, pasta) {
   if (!tem3d && !temPalco) return { css: '', head: '', fim: '' };
   const arqs = [];   // só entra na página o que a ficha usa (o Three.js é pesado e o palco 2D não precisa dele)
   if (tem3d) { fs.writeFileSync(path.join(pasta, 'assets', 'three.js'), three()); fs.copyFileSync(path.join(__dirname, 'variacoes-kit.js'), path.join(pasta, 'assets', 'variacoes-kit.js')); arqs.push('three.js', 'variacoes-kit.js'); }
-  if (temPalco) { fs.copyFileSync(path.join(__dirname, 'palco-kit.js'), path.join(pasta, 'assets', 'palco-kit.js')); arqs.push('palco-kit.js'); }
+  if (temPalco) for (const a of ['palco-polvo.js', 'palco-kit.js']) { fs.copyFileSync(path.join(__dirname, a), path.join(pasta, 'assets', a)); arqs.push(a); }
   const fontes = [...new Set([est.fonte_titulo, est.fonte_texto, est.fonte_painel].filter(Boolean))];
   return { css: fontesLocais(fontes) + css(est) + (temPalco ? require('./palco').css(est) : ''), head: arqs.map(a => `<script src="assets/${a}"></script>`).join('') + `<script>${APOIO}</script>`, fim: `VZ.abrir(${JSON.stringify(fontes)});` };
 }

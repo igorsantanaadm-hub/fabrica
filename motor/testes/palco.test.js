@@ -21,3 +21,20 @@ test('catálogo bate com o que o kit sabe desenhar', () => {
   assert.ok(Object.keys(figuras()).length > 1000);
 });
 test('os três pilotos do Sabia Não? passam na conferência da ficha', () => { const pac = P.carregarCanal('sabia-nao'); for (const n of ['vulcao', 'preguica', 'ovo']) P.validarFicha(require(`../../canais/sabia-nao/pilotos/palco-${n}.json`), pac.tipos, {}); });
+test('fala séria: figura alegre, confete e mascote rindo não entram', () => {
+  const r = conferirReceita({ cenario: 'dia', elementos: [{ id: 'a', peca: 'sloth', x: 30, tam: 30 }, { id: 'b', peca: 'ghost', x: 70, tam: 30 }], efeitos: [{ tipo: 'confete' }], mascote: { humor: 'rindo' } }, 'Grande parte da mortalidade delas acontece aqui.').receita;
+  assert.deepEqual(r.elementos.map(e => e.peca), ['sloth']); assert.equal(r.efeitos.length, 0); assert.notEqual(r.mascote.humor, 'rindo');
+});
+test('número que ninguém falou não vai para a tela', () => {
+  const R = require('../palco-receita');
+  assert.deepEqual(R.numerosInventados(['1815', '17.000'], 'Em mil oitocentos e quinze foram dezessete mil.'), []);
+  assert.deepEqual(R.numerosInventados(['1932'], 'Em mil oitocentos e quinze'), ['1932']);
+});
+test('a lista de nomes das figuras bate com o pacote instalado', () => {
+  const fs = require('fs'), path = require('path');
+  assert.equal(fs.readFileSync(path.join(__dirname, '..', 'palco-figuras.txt'), 'utf8').trim().split('\n').length, Object.keys(require('../palco-receita').figuras()).length);
+});
+test('mascote: humores mudam de uma cena para a outra', () => {
+  const { variar } = require('../diretor'), f = 'O polvo tem três corações.', rs = [0, 1, 2, 3].map(() => conferirReceita({ cenario: 'dia', elementos: [{ id: 'a', peca: 'octopus', x: 50, tam: 40 }], mascote: { humor: 'curioso', depois: 'surpreso' } }, f).receita);
+  variar(rs, rs.map(() => f)); for (let i = 1; i < 4; i++) assert.notEqual(rs[i].mascote.depois, rs[i - 1].mascote.depois);
+});

@@ -13,7 +13,138 @@
     "titulo": "Descida semanal",
     "textos": [],
     "receita": {
-     "ideia": "O bicho-preguiça pendurado na árvore começa a descer lentamente em direção ao chão.",
+     "ideia": "Uma preguiça pendurada no alto da árvore inicia sua lenta descida até o chão.",
+     "cenario": "floresta",
+     "elementos": [
+      {
+       "id": "preguica",
+       "peca": "sloth",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 59.43396226415094,
+       "tam": 44.44444444444444,
+       "x": 42,
+       "camada": 1,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": [
+        {
+         "faz": "desce",
+         "quando": "desce",
+         "para_altura": 25
+        }
+       ]
+      },
+      {
+       "id": "arvore",
+       "peca": "deciduous-tree",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 0,
+       "tam": 40,
+       "x": 78,
+       "camada": -1,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": []
+      }
+     ],
+     "efeitos": [
+      {
+       "tipo": "folhas",
+       "em": "arvore",
+       "quando": "desce"
+      }
+     ],
+     "fluxos": [],
+     "camera": {
+      "faz": "segue",
+      "em": "preguica",
+      "quando": "desce"
+     },
+     "mascote": {
+      "humor": "curioso",
+      "lugar": "direita",
+      "quando": "desce",
+      "depois": "surpreso"
+     },
+     "passagem": "faixas"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "tipo": "palco",
+   "fala": "O bicho-preguiça desce da árvore em média apenas uma vez por semana.",
+   "dados": {
+    "titulo": "1 vez por semana",
+    "textos": [
+     "1x semana"
+    ],
+    "receita": {
+     "ideia": "Um calendário com o registro semanal surge ao lado da preguiça para frisar o intervalo de tempo.",
+     "cenario": "dia",
+     "elementos": [
+      {
+       "id": "preguica_alto",
+       "peca": "sloth",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 59.886792452830186,
+       "tam": 44,
+       "x": 30,
+       "camada": 0,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": [
+        {
+         "faz": "desce",
+         "quando": "semana",
+         "para_altura": 35
+        }
+       ]
+      },
+      {
+       "id": "cal",
+       "especial": "calendario",
+       "texto": "1x semana",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 70,
+       "tam": 32,
+       "x": 66,
+       "camada": 1,
+       "quando": "uma",
+       "entra": "brota",
+       "acoes": []
+      }
+     ],
+     "efeitos": [],
+     "fluxos": [],
+     "mascote": {
+      "humor": "pensando",
+      "lugar": "esquerda",
+      "quando": "semana",
+      "depois": "animado"
+     },
+     "passagem": "circulo"
+    },
+    "passagem_antes": "faixas"
+   }
+  },
+  {
+   "id": "c3",
+   "tipo": "palco",
+   "fala": "Ele faz essa viagem ao solo só para defecar.",
+   "dados": {
+    "titulo": "Defecar no solo",
+    "textos": [],
+    "receita": {
+     "ideia": "A preguiça desce do alto da árvore até o chão da floresta.",
      "cenario": "floresta",
      "elementos": [
       {
@@ -22,9 +153,9 @@
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
-       "altura": 60,
-       "tam": 50.925925925925924,
-       "x": 55,
+       "altura": 0,
+       "tam": 48,
+       "x": 75,
        "camada": -1,
        "quando": "",
        "entra": "ja_esta",
@@ -36,148 +167,43 @@
        "quantos": 1,
        "forma": "fila",
        "apoio": "ar",
-       "altura": 61.9245283018868,
+       "altura": 55,
        "tam": 42,
-       "x": 45,
+       "x": 35,
        "camada": 1,
        "quando": "",
        "entra": "ja_esta",
        "acoes": [
         {
          "faz": "desce",
-         "quando": "desce",
-         "para_altura": 25
+         "quando": "solo",
+         "para_altura": 0
         }
        ]
       }
      ],
-     "efeitos": [],
+     "efeitos": [
+      {
+       "tipo": "poeira",
+       "em": "preguica",
+       "quando": "solo"
+      }
+     ],
      "fluxos": [],
+     "camera": {
+      "faz": "segue",
+      "em": "preguica",
+      "quando": "solo"
+     },
      "mascote": {
       "humor": "curioso",
       "lugar": "direita",
-      "quando": "desce"
+      "quando": "defecar",
+      "depois": "pensando"
      },
-     "passagem": "circulo"
-    }
-   }
-  },
-  {
-   "id": "c2",
-   "tipo": "palco",
-   "fala": "O bicho-preguiça desce da árvore em média apenas uma vez por semana.",
-   "dados": {
-    "titulo": "1 vez por semana",
-    "textos": [
-     "7 DIAS"
-    ],
-    "receita": {
-     "ideia": "Um calendário marcando a contagem de uma semana surge ao lado do bicho-preguiça.",
-     "cenario": "dia",
-     "elementos": [
-      {
-       "id": "preguica",
-       "peca": "sloth",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 60,
-       "tam": 38,
-       "x": 22,
-       "camada": 0,
-       "quando": "",
-       "entra": "ja_esta",
-       "acoes": [
-        {
-         "faz": "balanca",
-         "quando": "arvore"
-        }
-       ]
-      },
-      {
-       "id": "cal",
-       "especial": "calendario",
-       "texto": "7 DIAS",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 50,
-       "tam": 42.32804232804232,
-       "x": 60,
-       "camada": 0,
-       "quando": "semana",
-       "entra": "brota",
-       "acoes": []
-      }
-     ],
-     "efeitos": [],
-     "fluxos": [],
-     "camera": {
-      "faz": "aproxima",
-      "em": "cal",
-      "quando": "semana"
-     },
-     "passagem": "faixas"
-    },
-    "passagem_antes": "circulo"
-   }
-  },
-  {
-   "id": "c3",
-   "tipo": "palco",
-   "fala": "Ele faz essa viagem ao solo só para defecar.",
-   "dados": {
-    "titulo": "Defecar no solo",
-    "textos": [],
-    "receita": {
-     "ideia": "A preguiça caminha pelo chão e encontra uma privada decorativa no solo.",
-     "cenario": "floresta",
-     "elementos": [
-      {
-       "id": "preguica",
-       "peca": "sloth",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "chao",
-       "altura": 60,
-       "tam": 38,
-       "x": 25,
-       "camada": 0,
-       "quando": "",
-       "entra": "ja_esta",
-       "acoes": [
-        {
-         "faz": "anda",
-         "quando": "solo",
-         "para_x": 42
-        }
-       ]
-      },
-      {
-       "id": "privada",
-       "peca": "toilet",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "chao",
-       "altura": 60,
-       "tam": 32,
-       "x": 72,
-       "camada": 0,
-       "quando": "defecar",
-       "entra": "pula",
-       "acoes": [
-        {
-         "faz": "treme",
-         "quando": "defecar"
-        }
-       ]
-      }
-     ],
-     "efeitos": [],
-     "fluxos": [],
      "passagem": "onda"
     },
-    "passagem_antes": "faixas"
+    "passagem_antes": "circulo"
    }
   },
   {
@@ -188,8 +214,8 @@
     "titulo": "Grande risco",
     "textos": [],
     "receita": {
-     "ideia": "Um leopardo surge sorrateiramente enquanto um alerta de perigo pisca sobre a preguiça.",
-     "cenario": "por_do_sol",
+     "ideia": "No chão da noite, a preguiça treme de medo quando um predador feroz entra em cena.",
+     "cenario": "noite",
      "elementos": [
       {
        "id": "preguica",
@@ -197,9 +223,9 @@
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
-       "altura": 60,
-       "tam": 38,
-       "x": 25,
+       "altura": 0,
+       "tam": 40,
+       "x": 28,
        "camada": 0,
        "quando": "",
        "entra": "ja_esta",
@@ -211,36 +237,23 @@
        ]
       },
       {
-       "id": "aviso",
-       "peca": "warning",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 70,
-       "tam": 20,
-       "x": 50,
-       "camada": 0,
-       "quando": "risco",
-       "entra": "cai",
-       "acoes": []
-      },
-      {
        "id": "predador",
        "peca": "leopard",
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
-       "altura": 60,
-       "tam": 35,
-       "x": 78,
-       "camada": 0,
+       "altura": 0,
+       "tam": 38,
+       "x": 80,
+       "camada": 1,
        "vira": true,
        "quando": "predacao",
        "entra": "direita",
        "acoes": [
         {
-         "faz": "pula",
-         "quando": "predacao"
+         "faz": "anda",
+         "quando": "predacao",
+         "para_x": 60
         }
        ]
       }
@@ -248,11 +261,22 @@
      "efeitos": [
       {
        "tipo": "perigo",
-       "em": "aviso",
+       "em": "preguica",
        "quando": "risco"
       }
      ],
      "fluxos": [],
+     "camera": {
+      "faz": "aproxima",
+      "em": "predador",
+      "quando": "predacao"
+     },
+     "mascote": {
+      "humor": "preocupado",
+      "lugar": "esquerda",
+      "quando": "risco",
+      "depois": "assustado"
+     },
      "passagem": "tentaculos"
     },
     "passagem_antes": "onda"
@@ -266,50 +290,57 @@
     "titulo": "Mortalidade alta",
     "textos": [],
     "receita": {
-     "ideia": "Um gráfico de risco subindo indica o perigo mortal das expedições ao solo.",
-     "cenario": "raios",
+     "ideia": "Um gráfico subindo demonstra a alta taxa de mortalidade nessas expedições no solo.",
+     "cenario": "quadro",
      "elementos": [
       {
-       "id": "fantasma",
-       "peca": "ghost",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 60,
-       "tam": 26,
-       "x": 22,
-       "camada": 0,
-       "quando": "",
-       "entra": "cai",
-       "acoes": [
-        {
-         "faz": "flutua",
-         "quando": "expedicoes"
-        }
-       ]
-      },
-      {
-       "id": "graf",
+       "id": "grafico_morte",
        "especial": "grafico",
        "sentido": "sobe",
        "quantos": 1,
        "forma": "fila",
        "apoio": "ar",
-       "altura": 45,
-       "tam": 46,
-       "x": 59,
+       "altura": 50,
+       "tam": 42,
+       "x": 55,
        "camada": 0,
-       "quando": "mortalidade",
-       "entra": "brota",
+       "quando": "",
+       "entra": "ja_esta",
        "acoes": []
+      },
+      {
+       "id": "preguica_expedicao",
+       "peca": "sloth",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 0,
+       "tam": 34,
+       "x": 22,
+       "camada": 1,
+       "quando": "expedicoes",
+       "entra": "esquerda",
+       "acoes": [
+        {
+         "faz": "encolhe",
+         "quando": "mortalidade"
+        }
+       ]
       }
      ],
-     "efeitos": [],
+     "efeitos": [
+      {
+       "tipo": "escurece",
+       "em": "grafico_morte",
+       "quando": "mortalidade"
+      }
+     ],
      "fluxos": [],
      "mascote": {
-      "humor": "surpreso",
-      "lugar": "esquerda",
-      "quando": "mortalidade"
+      "humor": "triste",
+      "lugar": "direita",
+      "quando": "mortalidade",
+      "depois": "preocupado"
      },
      "passagem": "bolhas"
     },
@@ -324,54 +355,81 @@
     "titulo": "Risco de vida",
     "textos": [],
     "receita": {
-     "ideia": "Um ponto de interrogação surge sobre a privada questionando a coragem do espectador.",
-     "cenario": "sala",
+     "ideia": "Uma pessoa caminha temerosa em direção à porta do banheiro enquanto um predador selvagem bloqueia o caminho.",
+     "cenario": "raios",
      "elementos": [
       {
-       "id": "privada",
-       "peca": "toilet",
+       "id": "pessoa",
+       "peca": "person-walking",
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
-       "altura": 60,
-       "tam": 40,
-       "x": 65,
-       "camada": 0,
+       "altura": 0,
+       "tam": 36,
+       "x": 22,
+       "camada": 1,
        "quando": "",
        "entra": "ja_esta",
        "acoes": [
         {
-         "faz": "balanca",
-         "quando": "banheiro"
+         "faz": "treme",
+         "quando": "coragem"
+        },
+        {
+         "faz": "anda",
+         "quando": "banheiro",
+         "para_x": 38
         }
        ]
       },
       {
-       "id": "interrogacao",
-       "peca": "red-question-mark",
+       "id": "ameaca",
+       "peca": "wolf",
        "quantos": 1,
        "forma": "fila",
-       "apoio": "ar",
-       "altura": 65,
-       "tam": 26,
-       "x": 32,
+       "apoio": "chao",
+       "altura": 0,
+       "tam": 34,
+       "x": 58,
        "camada": 0,
-       "quando": "coragem",
-       "entra": "pula",
-       "acoes": [
-        {
-         "faz": "gira",
-         "quando": "arriscar"
-        }
-       ]
+       "vira": true,
+       "quando": "vida",
+       "entra": "brota",
+       "acoes": []
+      },
+      {
+       "id": "porta",
+       "peca": "door",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 0,
+       "tam": 34,
+       "x": 82,
+       "camada": -1,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": []
       }
      ],
-     "efeitos": [],
+     "efeitos": [
+      {
+       "tipo": "perigo",
+       "em": "pessoa",
+       "quando": "coragem"
+      }
+     ],
      "fluxos": [],
      "camera": {
       "faz": "treme",
-      "em": "privada",
-      "quando": "banheiro"
+      "em": "pessoa",
+      "quando": "coragem"
+     },
+     "mascote": {
+      "humor": "assustado",
+      "lugar": "centro",
+      "quando": "banheiro",
+      "depois": "surpreso"
      },
      "passagem": "circulo"
     },

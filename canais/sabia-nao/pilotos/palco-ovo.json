@@ -11,9 +11,11 @@
    "fala": "Um ovo parece fechado, mas não é.",
    "dados": {
     "titulo": "Parece fechado",
-    "textos": [],
+    "textos": [
+     "FECHADO?"
+    ],
     "receita": {
-     "ideia": "Um ovo gigante na bancada da cozinha parece totalmente lacrado",
+     "ideia": "Um ovo grande repousa no centro com um carimbo de fechado que balança ao dizer que não é bem assim.",
      "cenario": "cozinha",
      "elementos": [
       {
@@ -24,34 +26,52 @@
        "apoio": "chao",
        "altura": 0,
        "tam": 48,
-       "x": 45,
+       "x": 36,
        "camada": 0,
        "quando": "",
        "entra": "ja_esta",
-       "acoes": []
+       "acoes": [
+        {
+         "faz": "treme",
+         "quando": "nao"
+        }
+       ]
       },
       {
-       "id": "duvida",
-       "peca": "thinking-face",
+       "id": "selo_fechado",
+       "especial": "selo",
+       "texto": "FECHADO?",
+       "tom": "ruim",
        "quantos": 1,
        "forma": "fila",
        "apoio": "ar",
-       "altura": 60,
-       "tam": 22,
-       "x": 78,
+       "altura": 58,
+       "tam": 34,
+       "x": 69,
        "camada": 1,
-       "quando": "parece",
-       "entra": "pula",
+       "quando": "fechado",
+       "entra": "cai",
        "acoes": [
         {
          "faz": "balanca",
-         "quando": "fechado"
+         "quando": "nao"
         }
        ]
       }
      ],
      "efeitos": [],
      "fluxos": [],
+     "camera": {
+      "faz": "aproxima",
+      "em": "ovo_principal",
+      "quando": "fechado"
+     },
+     "mascote": {
+      "humor": "curioso",
+      "lugar": "esquerda",
+      "quando": "fechado",
+      "depois": "desconfiado"
+     },
      "passagem": "circulo"
     }
    }
@@ -64,7 +84,7 @@
     "titulo": "Casca porosa",
     "textos": [],
     "receita": {
-     "ideia": "Uma lupa de laboratório aproxima a casca mostrando os poros microscópicos",
+     "ideia": "O microscópio analisa a casca e abre uma lente especial mostrando os poros minúsculos.",
      "cenario": "laboratorio",
      "elementos": [
       {
@@ -74,32 +94,50 @@
        "forma": "fila",
        "apoio": "chao",
        "altura": 0,
-       "tam": 42,
-       "x": 30,
+       "tam": 38,
+       "x": 20,
        "camada": 0,
        "quando": "",
        "entra": "ja_esta",
        "acoes": []
       },
       {
-       "id": "lupa_poros",
-       "especial": "lupa",
-       "dentro": "poros",
+       "id": "microscopio",
+       "peca": "microscope",
        "quantos": 1,
        "forma": "fila",
-       "apoio": "ar",
-       "altura": 55,
-       "tam": 38,
-       "x": 68,
+       "apoio": "chao",
+       "altura": 0,
+       "tam": 28,
+       "x": 72,
        "camada": 1,
-       "quando": "milhares",
+       "quando": "galinha",
        "entra": "direita",
        "acoes": [
         {
-         "faz": "cresce",
-         "quando": "microscopicos"
+         "faz": "sobe",
+         "quando": "milhares",
+         "para_altura": 12
         }
        ]
+      },
+      {
+       "id": "lupa_poros",
+       "especial": "lupa",
+       "dentro": "poros",
+       "pecas": [
+        "egg"
+       ],
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 58,
+       "tam": 38,
+       "x": 44,
+       "camada": 2,
+       "quando": "microscopicos",
+       "entra": "brota",
+       "acoes": []
       }
      ],
      "efeitos": [
@@ -110,7 +148,18 @@
       }
      ],
      "fluxos": [],
-     "passagem": "onda"
+     "camera": {
+      "faz": "aproxima",
+      "em": "microscopio",
+      "quando": "microscopicos"
+     },
+     "mascote": {
+      "humor": "pensando",
+      "lugar": "direita",
+      "quando": "microscopicos",
+      "depois": "surpreso"
+     },
+     "passagem": "faixas"
     },
     "passagem_antes": "circulo"
    }
@@ -125,25 +174,30 @@
      "17000 poros"
     ],
     "receita": {
-     "ideia": "Um contador numérico sobe rapidamente de 7.000 para 17.000 ao lado do ovo",
+     "ideia": "Um contador digital sobe velozmente de 7.000 a 17.000 ao lado do ovo.",
      "cenario": "quadro",
      "elementos": [
       {
-       "id": "ovo_quadro",
+       "id": "ovo_contagem",
        "peca": "egg",
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
        "altura": 0,
-       "tam": 38,
-       "x": 25,
+       "tam": 40,
+       "x": 28,
        "camada": 0,
        "quando": "",
        "entra": "ja_esta",
-       "acoes": []
+       "acoes": [
+        {
+         "faz": "gira",
+         "quando": "dezessete"
+        }
+       ]
       },
       {
-       "id": "num_contador",
+       "id": "contador_poros",
        "especial": "contador",
        "de": 7000,
        "ate": 17000,
@@ -152,8 +206,8 @@
        "forma": "fila",
        "apoio": "ar",
        "altura": 51.999999999999986,
-       "tam": 36,
-       "x": 64,
+       "tam": 34,
+       "x": 65,
        "camada": 1,
        "quando": "estimada",
        "entra": "brota",
@@ -163,13 +217,19 @@
      "efeitos": [],
      "fluxos": [],
      "camera": {
-      "faz": "aproxima",
-      "em": "num_contador",
-      "quando": "dezessete"
+      "faz": "segue",
+      "em": "contador_poros",
+      "quando": "estimada"
      },
-     "passagem": "faixas"
+     "mascote": {
+      "humor": "pensando",
+      "lugar": "esquerda",
+      "quando": "dezessete",
+      "depois": "animado"
+     },
+     "passagem": "onda"
     },
-    "passagem_antes": "onda"
+    "passagem_antes": "faixas"
    }
   },
   {
@@ -180,60 +240,78 @@
     "titulo": "Troca de gases",
     "textos": [],
     "receita": {
-     "ideia": "O ar fresco flui em direção ao pintinho para ajudá-lo a se desenvolver",
-     "cenario": "sala",
+     "ideia": "Dentro do ovo surge um pintinho em desenvolvimento enquanto a galinha cuida do ninho.",
+     "cenario": "floresta",
      "elementos": [
       {
-       "id": "pintinho",
-       "peca": "baby-chick",
+       "id": "ovo_embriao",
+       "peca": "egg",
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
        "altura": 0,
-       "tam": 40,
-       "x": 35,
+       "tam": 42,
+       "x": 24,
        "camada": 0,
        "quando": "",
        "entra": "ja_esta",
+       "acoes": [
+        {
+         "faz": "cresce",
+         "quando": "desenvolvimento"
+        }
+       ]
+      },
+      {
+       "id": "galinha",
+       "peca": "rooster",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 0,
+       "tam": 30,
+       "x": 78,
+       "camada": 1,
+       "quando": "necessaria",
+       "entra": "direita",
+       "acoes": []
+      },
+      {
+       "id": "pintinho",
+       "peca": "hatching-chick",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 29.320754716981128,
+       "tam": 26,
+       "x": 52,
+       "camada": 2,
+       "quando": "embriao",
+       "entra": "brota",
        "acoes": [
         {
          "faz": "pula",
          "quando": "embriao"
         }
        ]
-      },
-      {
-       "id": "vento",
-       "peca": "wind-face",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 60,
-       "tam": 24,
-       "x": 75,
-       "camada": 1,
-       "quando": "gasosa",
-       "entra": "direita",
-       "acoes": [
-        {
-         "faz": "flutua",
-         "quando": "necessaria"
-        }
-       ]
       }
      ],
      "efeitos": [],
-     "fluxos": [
-      {
-       "de": "vento",
-       "para": "pintinho",
-       "quando": "desenvolvimento",
-       "peca": "droplet"
-      }
-     ],
+     "fluxos": [],
+     "camera": {
+      "faz": "aproxima",
+      "em": "pintinho",
+      "quando": "embriao"
+     },
+     "mascote": {
+      "humor": "surpreso",
+      "lugar": "direita",
+      "quando": "embriao",
+      "depois": "curioso"
+     },
      "passagem": "bolhas"
     },
-    "passagem_antes": "faixas"
+    "passagem_antes": "onda"
    }
   },
   {
@@ -242,19 +320,22 @@
    "fala": "A troca de gases ocorre por difusão, deixando o oxigênio entrar e o gás carbônico sair.",
    "dados": {
     "titulo": "Entra oxigênio",
-    "textos": [],
+    "textos": [
+     "O₂",
+     "CO₂"
+    ],
     "receita": {
-     "ideia": "O oxigênio entra voando na casca enquanto a fumaça de gás carbônico sai",
+     "ideia": "Fluxos de gás oxigênio mergulham no ovo enquanto gás carbônico sobe e é liberado.",
      "cenario": "raios",
      "elementos": [
       {
-       "id": "ovo_troca",
+       "id": "ovo_difusao",
        "peca": "egg",
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
        "altura": 0,
-       "tam": 46,
+       "tam": 44,
        "x": 50,
        "camada": 0,
        "quando": "",
@@ -262,62 +343,77 @@
        "acoes": []
       },
       {
-       "id": "o2",
-       "peca": "dashing-away",
+       "id": "nuvem_o2",
+       "especial": "gas",
+       "gas": "oxigenio",
+       "cor": "#38A9F0",
+       "texto": "O₂",
        "quantos": 1,
        "forma": "fila",
        "apoio": "ar",
-       "altura": 50,
-       "tam": 22,
-       "x": 18,
+       "altura": 65,
+       "tam": 24,
+       "x": 20,
        "camada": 1,
        "quando": "oxigenio",
        "entra": "esquerda",
        "acoes": [
         {
-         "faz": "anda",
+         "faz": "desce",
          "quando": "entrar",
-         "para_x": 42
+         "para_altura": 30
         }
        ]
       },
       {
-       "id": "co2",
-       "peca": "cloud",
+       "id": "nuvem_co2",
+       "especial": "gas",
+       "gas": "gas_carbonico",
+       "cor": "#7D74A6",
+       "texto": "CO₂",
        "quantos": 1,
        "forma": "fila",
        "apoio": "ar",
-       "altura": 50,
-       "tam": 22,
-       "x": 55,
+       "altura": 40,
+       "tam": 24,
+       "x": 70,
        "camada": 1,
-       "quando": "",
-       "entra": "ja_esta",
+       "quando": "carbonico",
+       "entra": "brota",
        "acoes": [
         {
-         "faz": "foge",
+         "faz": "sobe",
          "quando": "sair",
-         "para_x": 88
+         "para_altura": 80
         }
        ]
       }
      ],
-     "efeitos": [
+     "efeitos": [],
+     "fluxos": [
       {
-       "tipo": "fumaca",
-       "em": "co2",
+       "de": "nuvem_o2",
+       "para": "ovo_difusao",
+       "quando": "entrar",
+       "curva": "baixo"
+      },
+      {
+       "de": "ovo_difusao",
+       "para": "nuvem_co2",
        "quando": "sair"
       }
      ],
-     "fluxos": [
-      {
-       "de": "o2",
-       "para": "ovo_troca",
-       "quando": "entrar",
-       "peca": "sparkles",
-       "curva": "baixo"
-      }
-     ],
+     "camera": {
+      "faz": "afasta",
+      "em": "ovo_difusao",
+      "quando": "difusao"
+     },
+     "mascote": {
+      "humor": "desconfiado",
+      "lugar": "esquerda",
+      "quando": "carbonico",
+      "depois": "rindo"
+     },
      "passagem": "tentaculos"
     },
     "passagem_antes": "bolhas"
@@ -331,56 +427,105 @@
     "titulo": "Ovo com poros",
     "textos": [],
     "receita": {
-     "ideia": "O ovo vibra como se estivesse respirando e deixa uma carinha impressionada",
-     "cenario": "dia",
+     "ideia": "O ovo salta no centro enquanto recebe o fluxo de oxigênio de um lado e solta gás carbônico do outro, gerando um efeito visual dinâmico.",
+     "cenario": "noite",
      "elementos": [
       {
-       "id": "ovo_respirando",
+       "id": "ovo_imagina",
        "peca": "egg",
        "quantos": 1,
        "forma": "fila",
        "apoio": "chao",
        "altura": 0,
-       "tam": 50,
-       "x": 45,
+       "tam": 44,
+       "x": 50,
        "camada": 0,
        "quando": "",
        "entra": "ja_esta",
-       "acoes": [
-        {
-         "faz": "treme",
-         "quando": "troca"
-        }
-       ]
-      },
-      {
-       "id": "surpresa",
-       "peca": "astonished-face",
-       "quantos": 1,
-       "forma": "fila",
-       "apoio": "ar",
-       "altura": 65,
-       "tam": 24,
-       "x": 80,
-       "camada": 1,
-       "quando": "imaginou",
-       "entra": "pula",
        "acoes": [
         {
          "faz": "pula",
          "quando": "gases"
         }
        ]
+      },
+      {
+       "id": "nuvem_o2",
+       "especial": "gas",
+       "gas": "oxigenio",
+       "cor": "#38A9F0",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 60,
+       "tam": 24,
+       "x": 20,
+       "camada": 1,
+       "quando": "imaginou",
+       "entra": "esquerda",
+       "acoes": [
+        {
+         "faz": "desce",
+         "quando": "troca",
+         "para_altura": 35
+        }
+       ]
+      },
+      {
+       "id": "nuvem_co2",
+       "especial": "gas",
+       "gas": "gas_carbonico",
+       "cor": "#7D74A6",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 40,
+       "tam": 24,
+       "x": 70,
+       "camada": 1,
+       "quando": "gases",
+       "entra": "brota",
+       "acoes": [
+        {
+         "faz": "sobe",
+         "quando": "gases",
+         "para_altura": 80
+        }
+       ]
       }
      ],
-     "efeitos": [],
-     "fluxos": [],
-     "mascote": {
-      "humor": "surpreso",
-      "lugar": "esquerda",
-      "quando": "fazendo"
+     "efeitos": [
+      {
+       "tipo": "brilhos",
+       "em": "ovo_imagina",
+       "quando": "gases"
+      }
+     ],
+     "fluxos": [
+      {
+       "de": "nuvem_o2",
+       "para": "ovo_imagina",
+       "quando": "troca",
+       "curva": "baixo"
+      },
+      {
+       "de": "ovo_imagina",
+       "para": "nuvem_co2",
+       "quando": "gases"
+      }
+     ],
+     "camera": {
+      "faz": "aproxima",
+      "em": "ovo_imagina",
+      "quando": "gases"
      },
-     "passagem": "circulo"
+     "mascote": {
+      "humor": "curioso",
+      "lugar": "esquerda",
+      "quando": "imaginou",
+      "depois": "surpreso"
+     },
+     "passagem": "faixas"
     },
     "passagem_antes": "tentaculos"
    }
