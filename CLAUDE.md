@@ -32,3 +32,9 @@ quadro não são pretos; no 9:16 o último quadro é igual ao primeiro, para o l
 −1 dBTP, medidos com `ebur128`), e salva a capa
 em `saida/<id>/<id>-<formato>-quadro0.png`. Testes: `npm test`. Antes de publicar: `docs/checklist-publicacao.md`.
 Precisa de Node 22+ e Python com `edge-tts` (voz do protótipo, só uso interno).
+
+## Vídeos animados (`animacao/`, 24/12/2026)
+Bonecos 2D em cenário 3D, por código (motor "Histórias em código", C++), com narração automática (Gemini ou Kokoro). Leia `animacao/README.md`.
+`python3 animacao/produzir.py animacao/fichas/<ficha>.json` (`--provas`, `--rascunho`) ou, no GitHub, Actions → "Vídeo animado".
+Formatos: `quanto-custa` (vídeo novo = só ficha nova) e `imposto-da-barba` (cada história tem cenas próprias).
+Testes: `python3 -m unittest discover animacao/testes`. O motor não pode ser vendido nem perder o crédito (`animacao/LICENCA-MOTOR.txt`).
