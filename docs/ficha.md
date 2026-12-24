@@ -27,6 +27,7 @@ Exemplo completo: `canais/historia/pilotos/1808-teste.json`.
 | `dados` | o que a cena mostra (muda conforme o tipo) |
 | `min_segundos` | opcional: segura a cena por mais tempo que a fala. Se a cena ficar 4 s ou mais sem nada novo na tela, o motor avisa e põe um reflexo dourado (nenhum trecho pode ficar parado por 5 s) |
 | `legenda` | opcional: `false` tira a legenda desta cena |
+| `transicao` | opcional: `"luz"` faz um clarão quente atravessar o corte entre a cena anterior e esta. Use em 1 ou 2 viradas do vídeo, não em todas |
 | `numero_ok` | opcional: explica por que um número ou data da tela não bate com a fala (ex.: `"1808 é o ano da chegada, tema do vídeo"`). Sem isso, o revisor barra: ano falado diferente do ano escrito, ou o número em destaque (ano do título, valor da cena `numero`) que a fala não diz |
 | `permite_data` | opcional: `true` libera data recente nesta cena (só quando a data é parte da história). Sem isso, data de publicação, "edição", "hoje", dia/mês sem ano e ano recente na tela barram a ficha; na fala, dão aviso |
 
@@ -43,12 +44,16 @@ canal configurar `chamada` no `canal.yml` (desligada por padrão).
 | Tipo | Mostra | `dados` |
 |---|---|---|
 | `titulo` | número/ano grande que entra letra a letra + título | `sobretitulo`, `titulo` |
-| `texto` | uma frase na tela; cada palavra acende quando é dita | `texto`, `destaques` (palavras em dourado), `autor` (opcional) |
+| `texto` | uma frase na tela; cada palavra acende quando é dita | `texto`, `destaques` (palavras em dourado), `autor` (opcional), `marcas` (opcional): [{ `palavra`, `estilo` }] risca a palavra à mão depois que ela é dita (`grifo`, `circulo` ou `sublinhado`) |
 | `numero` | número que conta até o valor, com sublinhado desenhado | `valor`, `rotulo`, `prefixo`, `sufixo`, `quando` |
 | `linha_do_tempo` | datas que aparecem em sequência numa linha | `eventos`: [{ `data`, `texto`, `quando` }] |
 | `mapa` | mapa antigo, rota que se desenha e um barco que anda nela | `pontos`: [{ `nome`, `lon`, `lat`, `quando` }], `rota`: [[lon, lat]…], `rotulo` |
 | `foto` | pintura ou foto com movimento de câmera e leve profundidade | `arquivo`, `credito`, `legenda`, `subtitulo`, `camera` (aproximar, afastar, esquerda, direita, panoramica), `foco` [x, y], `enquadramento` (cobrir, inteiro) |
+| `diagrama` | 2 a 5 caixas ligadas por setas, que se desenham quando a voz chega nelas (causa → efeito) | `caixas`: [{ `texto`, `quando`, `destaque` }], `titulo` (opcional) |
+| `icone` | ícone animado (Lottie) ao lado de um texto grande | `lottie` (caminho do `.json`, relativo à ficha), `texto`, `rotulo`, `quando` |
 
+- Ícone Lottie de terceiros: só com licença de uso comercial, anotada em `credito`. O `navio.json` foi desenhado por nós
+  (`canais/historia/icones/gerar-navio.js`). Exemplo das novidades: `canais/historia/pilotos/novidades-piloto.json`.
 - `foco` é o ponto de interesse da imagem (0 a 1 da esquerda para a direita e de cima para baixo): a câmera o mantém na tela.
 - No vertical, uma pintura deitada vira panorâmica sozinha (a câmera passeia por ela).
 - No horizontal, um retrato em pé aparece **inteiro, com moldura**, o nome (`legenda`) e o cargo (`subtitulo`) ao lado

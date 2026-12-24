@@ -20,6 +20,7 @@ const FFPROBE = require('ffprobe-static').path;
 const { TIPOS: TIPOS_MOTOR, AREA_SEGURA, esc, f2, norm } = require('./cenas');
 const { conferirVideo, conferirProjeto } = require('./conferir');
 const { revisarNumeros } = require('./revisor');
+const novidades = require('./novidades');
 
 const RAIZ = path.join(__dirname, '..');
 const FORMATOS = { '16:9': { L: 1920, A: 1080, res: 'landscape' }, '9:16': { L: 1080, A: 1920, res: 'portrait' } };
@@ -91,6 +92,7 @@ function validarFicha(f, TIPOS = TIPOS_MOTOR, opcoes = {}) {
     if (!TIPOS[c.tipo]) erros.push(onde + ': tipo "' + c.tipo + '" não existe (há: ' + Object.keys(TIPOS).join(', ') + ')');
     if (!String(c.fala || '').trim()) erros.push(onde + ': sem fala');
     if (c.tipo === 'foto' && !(c.dados && c.dados.arquivo)) erros.push(onde + ': foto sem dados.arquivo');
+    novidades.problemasDaCena(c).forEach(e => erros.push(onde + ': ' + e));
     if (c.tipo === 'mapa' && !(c.dados && (c.dados.pontos || []).length)) erros.push(onde + ': mapa sem pontos');
   });
   const datas = datasNaTela(f);
@@ -379,6 +381,7 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
   const emenda = (canal.loop || FORMATOS_LOOP).includes(formato);
   const contexto = (lc, i, id) => ({ cena: lc.cena, id, ini: lc.ini, dur: lc.dur, fala: lc.fala, palavras: lc.palavras, L: F.L, A: F.A, vertical, est,
     indice: i, total: linha.cenas.length, primeira: i === 0, ultima: i === linha.cenas.length - 1, emenda, dirFicha, dirCanal: pacote.dir, canal });
+  const desenhos = [];  // o mesmo para o ícone animado
   const imagens = [];   // imagem de cada cena (a cópia do quadro 0 reaproveita a da 1ª cena)
   linha.cenas.forEach((lc, i) => {
     const id = 'c' + (i + 1) + '-' + lc.cena.id.replace(/[^\w]/g, '');
@@ -391,10 +394,12 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
       const [w, h] = tamanhoImagem(orig);
       c.img = { src: nome, w, h };
     }
-    imagens[i] = c.img;
+    // ícone animado: o desenho (JSON do Lottie) vai escrito dentro do próprio projeto
+    if (lc.cena.dados && lc.cena.dados.lottie) c.lottie = JSON.parse(fs.readFileSync(path.resolve(dirFicha, lc.cena.dados.lottie), 'utf8'));
+    imagens[i] = c.img; desenhos[i] = c.lottie;
     const r = TIPOS[lc.cena.tipo](c);
     // movimento mínimo: batidas nos buracos sem novidade (e aviso, porque a ficha pediu algo parado demais)
-    const batidas = batidasDeMovimento(momentosDeMudanca(r.js, lc.ini, lc.dur));
+    const batidas = r.continuo ? [] : batidasDeMovimento(momentosDeMudanca(r.js, lc.ini, lc.dur));
     batidas.forEach((t, k) => {
       r.html += `<div class="reflexo" id="${id}-rf${k}"></div>`;
       r.js += `tl.fromTo('#${id}-rf${k}',{x:${-Math.round(F.L * 0.75)},skewX:-14},{x:${Math.round(F.L * 1.3)},duration:1.6,ease:'power1.inOut'},${f2(t)});\n`;
@@ -406,7 +411,13 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
     }
     cenasHtml += `<div id="${id}" class="cena clip" data-start="${f2(lc.ini)}" data-duration="${f2(lc.dur)}">${r.html}</div>\n`;
     js += `// ${lc.cena.id} (${lc.cena.tipo})\n` + r.js;
+    // luz no corte: fica por cima das duas cenas (a que sai e a que entra) e por baixo da legenda
+    if (i && lc.cena.transicao === 'luz') {
+      const luz = novidades.luzNoCorte('luz' + i, lc.ini, F.L, F.A);
+      cenasHtml += luz.html + '\n'; js += luz.js;
+    }
   });
+  if (desenhos.some(Boolean)) fs.copyFileSync(require.resolve('lottie-web/build/player/lottie_light.min.js'), path.join(pasta, 'assets', 'lottie.min.js'));
   // legenda: cenas de texto já mostram a frase inteira, então ficam sem legenda
   const modo = (canal.legenda || {})[formato] || 'linha';
   const palavras = [];
@@ -416,7 +427,7 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
   // fim emendado no começo: cópia congelada da 1ª cena (linha do tempo própria, parada em 0, fora da principal)
   let loopHtml = '', loopJs = '';
   if (emenda) {
-    const c0 = Object.assign(contexto(linha.cenas[0], 0, 'loop0'), { img: imagens[0], ultima: false, emenda: false });
+    const c0 = Object.assign(contexto(linha.cenas[0], 0, 'loop0'), { img: imagens[0], lottie: desenhos[0], ultima: false, emenda: false });
     const r0 = TIPOS[linha.cenas[0].cena.tipo](c0);
     loopHtml = `<div id="loop" class="cena clip loop" data-start="${f2(T - EMENDA_S)}" data-duration="${f2(EMENDA_S)}"><div id="loop0" class="cena">${r0.html}</div></div>\n`;
     loopJs = `const tlLoop = gsap.timeline({ paused: true });\n` + r0.js.replace(/^tl\./gm, 'tlLoop.') + `tlLoop.seek(0);\n`
@@ -445,8 +456,8 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=${F.L}, height=${F.A}" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fontes}&display=swap">
-<script src="${GSAP}"></script>
-<style>${css(est, F, vertical)}
+<script src="${GSAP}"></script>${desenhos.some(Boolean) ? '\n<script src="assets/lottie.min.js"></script>' : ''}
+<style>${css(est, F, vertical)}${novidades.cssNovidades(est, vertical, rgba)}
 ${pacote.css(est, F, vertical)}</style>
 </head>
 <body>
@@ -456,7 +467,7 @@ ${cenasHtml}${leg.html}${chamadaHtml}${loopHtml}
 ${efeitos.vinheta ? '<div class="vinheta"></div>' : ''}${efeitos.grao ? '<div class="grao" id="grao"></div>' : ''}
 </div>
 <script>
-const tl = gsap.timeline({ paused: true });
+${desenhos.some(Boolean) ? novidades.SCRIPT_LOTTIE + '\n' : ''}const tl = gsap.timeline({ paused: true });
 ${js}
 // legenda
 ${leg.js}

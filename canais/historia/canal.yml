@@ -45,7 +45,7 @@ estilo:
 #   segundos: 3          # quanto tempo antes do fim ela aparece
 
 # Cardápio de cenas que este canal usa
-cenas: [titulo, foto, mapa, linha_do_tempo, numero, texto]
+cenas: [titulo, foto, mapa, linha_do_tempo, numero, texto, diagrama, icone]
 
 # Regras editoriais (para o roteirista e o revisor; o motor não lê)
 editorial:
