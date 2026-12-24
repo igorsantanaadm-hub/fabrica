@@ -1,0 +1,32 @@
+{
+ "id": "palco-ovo",
+ "canal": "sabia-nao",
+ "titulo": "Ovo respira? Descubra o segredo da casca",
+ "origem": "pauta S261223-2 do robô Sabia Não?",
+ "cenas": [
+  {
+   "fala": "Um ovo parece fechado, mas não é.",
+   "tela": "Parece fechado"
+  },
+  {
+   "fala": "A casca de um ovo de galinha comum tem milhares de poros microscópicos.",
+   "tela": "Casca porosa"
+  },
+  {
+   "fala": "O ovo tem uma quantidade de poros estimada entre sete mil e dezessete mil.",
+   "tela": "7.000 a 17.000 poros"
+  },
+  {
+   "fala": "Isso permite a troca gasosa necessária para o desenvolvimento do embrião.",
+   "tela": "Troca de gases"
+  },
+  {
+   "fala": "A troca de gases ocorre por difusão, deixando o oxigênio entrar e o gás carbônico sair.",
+   "tela": "Entra oxigênio"
+  },
+  {
+   "fala": "Já imaginou um ovo fazendo troca de gases?",
+   "tela": "Ovo com poros"
+  }
+ ]
+}

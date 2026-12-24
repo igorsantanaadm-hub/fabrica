@@ -108,6 +108,8 @@ function estadoVisualNaPagina() {
   const fora = e => e.closest('.leg, #grao, .vinheta, audio, script, style');
   const els = raiz.querySelectorAll('*');
   const out = [];
+  // cena desenhada em <canvas>: guarda uma miniatura 9×16 em cinza, para saber se o desenho mudou
+  const miniatura = cv => { const m = document.createElement('canvas'); m.width = 9; m.height = 16; const g = m.getContext('2d'); g.drawImage(cv, 0, 0, 9, 16); const p = g.getImageData(0, 0, 9, 16).data; return Array.from({ length: 144 }, (_, i) => Math.round((p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2]) / 3)); };
   let cena = '';
   for (let i = 0; i < els.length; i++) {
     const e = els[i];
@@ -126,7 +128,7 @@ function estadoVisualNaPagina() {
     let txt = '';
     for (const n of e.childNodes) if (n.nodeType === 3) txt += n.textContent;
     out.push([+op.toFixed(2), Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height),
-      txt.trim(), cs.color + cs.backgroundColor + cs.fill, cs.strokeDashoffset || '']);
+      txt.trim(), cs.color + cs.backgroundColor + cs.fill, cs.strokeDashoffset || '', e.tagName === 'CANVAS' ? miniatura(e) : null]);
   }
   return { cena, els: out };
 }
@@ -139,6 +141,7 @@ function mudouVisivel(a, b) {
     if (!x || !y) return true;                                     // entrou ou saiu
     if (Math.abs(x[0] - y[0]) > 0.15) return true;                 // opacidade
     if (Math.max(Math.abs(x[1] - y[1]), Math.abs(x[2] - y[2]), Math.abs(x[3] - y[3]), Math.abs(x[4] - y[4])) > MOVE_MIN) return true;
+    if (x[8] && y[8] && x[8].filter((v, k) => Math.abs(v - y[8][k]) > 18).length >= 3) return true;   // o desenho mudou de verdade
     if (x[5] !== y[5] || x[6] !== y[6]) return true;               // texto (número contando) ou cor
     if (x[7] !== y[7] && Math.abs(parseFloat(x[7]) - parseFloat(y[7])) > 0.02) return true;   // traço se desenhando
   }
@@ -175,7 +178,8 @@ async function conferirProjeto(pastaProjeto, formato, { imprimir = true, movimen
     await pag.goto(require('url').pathToFileURL(html).href, { waitUntil: 'load', timeout: 60000 });
     await pag.waitForFunction(() => !!(window.__timelines && window.__timelines.main), { timeout: 30000, polling: 200 });
     // (as funções abaixo não devolvem nada de propósito: devolver o objeto da animação ou das fontes trava o puppeteer)
-    await pag.evaluate(async () => { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 8000))]); });
+    await pag.evaluate(async () => { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 8000))]);
+      if (window.VZ) for (let i = 0; i < 100 && !window.__vzPronto; i++) await new Promise(r => setTimeout(r, 200)); });
     const T = await pag.evaluate(() => window.__timelines.main.duration());
     for (let i = 0; i * PASSO <= T + 1e-6; i++) {
       const t = i * PASSO;

@@ -1,0 +1,382 @@
+{
+ "versao": 1,
+ "id": "palco-preguica",
+ "canal": "sabia-nao",
+ "titulo": "Por que o bicho-preguiça arrisca a vida para ir ao banheiro?",
+ "fontes": [],
+ "cenas": [
+  {
+   "id": "c1",
+   "tipo": "palco",
+   "fala": "Uma vez por semana a preguiça desce.",
+   "dados": {
+    "titulo": "Descida semanal",
+    "textos": [],
+    "receita": {
+     "ideia": "O bicho-preguiça pendurado na árvore começa a descer lentamente em direção ao chão.",
+     "cenario": "floresta",
+     "elementos": [
+      {
+       "id": "arvore",
+       "peca": "deciduous-tree",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 60,
+       "tam": 50.925925925925924,
+       "x": 55,
+       "camada": -1,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": []
+      },
+      {
+       "id": "preguica",
+       "peca": "sloth",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 61.9245283018868,
+       "tam": 42,
+       "x": 45,
+       "camada": 1,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": [
+        {
+         "faz": "desce",
+         "quando": "desce",
+         "para_altura": 25
+        }
+       ]
+      }
+     ],
+     "efeitos": [],
+     "fluxos": [],
+     "mascote": {
+      "humor": "curioso",
+      "lugar": "direita",
+      "quando": "desce"
+     },
+     "passagem": "circulo"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "tipo": "palco",
+   "fala": "O bicho-preguiça desce da árvore em média apenas uma vez por semana.",
+   "dados": {
+    "titulo": "1 vez por semana",
+    "textos": [
+     "7 DIAS"
+    ],
+    "receita": {
+     "ideia": "Um calendário marcando a contagem de uma semana surge ao lado do bicho-preguiça.",
+     "cenario": "dia",
+     "elementos": [
+      {
+       "id": "preguica",
+       "peca": "sloth",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 60,
+       "tam": 38,
+       "x": 22,
+       "camada": 0,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": [
+        {
+         "faz": "balanca",
+         "quando": "arvore"
+        }
+       ]
+      },
+      {
+       "id": "cal",
+       "especial": "calendario",
+       "texto": "7 DIAS",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 50,
+       "tam": 42.32804232804232,
+       "x": 60,
+       "camada": 0,
+       "quando": "semana",
+       "entra": "brota",
+       "acoes": []
+      }
+     ],
+     "efeitos": [],
+     "fluxos": [],
+     "camera": {
+      "faz": "aproxima",
+      "em": "cal",
+      "quando": "semana"
+     },
+     "passagem": "faixas"
+    },
+    "passagem_antes": "circulo"
+   }
+  },
+  {
+   "id": "c3",
+   "tipo": "palco",
+   "fala": "Ele faz essa viagem ao solo só para defecar.",
+   "dados": {
+    "titulo": "Defecar no solo",
+    "textos": [],
+    "receita": {
+     "ideia": "A preguiça caminha pelo chão e encontra uma privada decorativa no solo.",
+     "cenario": "floresta",
+     "elementos": [
+      {
+       "id": "preguica",
+       "peca": "sloth",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 60,
+       "tam": 38,
+       "x": 25,
+       "camada": 0,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": [
+        {
+         "faz": "anda",
+         "quando": "solo",
+         "para_x": 42
+        }
+       ]
+      },
+      {
+       "id": "privada",
+       "peca": "toilet",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 60,
+       "tam": 32,
+       "x": 72,
+       "camada": 0,
+       "quando": "defecar",
+       "entra": "pula",
+       "acoes": [
+        {
+         "faz": "treme",
+         "quando": "defecar"
+        }
+       ]
+      }
+     ],
+     "efeitos": [],
+     "fluxos": [],
+     "passagem": "onda"
+    },
+    "passagem_antes": "faixas"
+   }
+  },
+  {
+   "id": "c4",
+   "tipo": "palco",
+   "fala": "Essa ida ao chão expõe o animal a um grande risco de predação.",
+   "dados": {
+    "titulo": "Grande risco",
+    "textos": [],
+    "receita": {
+     "ideia": "Um leopardo surge sorrateiramente enquanto um alerta de perigo pisca sobre a preguiça.",
+     "cenario": "por_do_sol",
+     "elementos": [
+      {
+       "id": "preguica",
+       "peca": "sloth",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 60,
+       "tam": 38,
+       "x": 25,
+       "camada": 0,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": [
+        {
+         "faz": "treme",
+         "quando": "risco"
+        }
+       ]
+      },
+      {
+       "id": "aviso",
+       "peca": "warning",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 70,
+       "tam": 20,
+       "x": 50,
+       "camada": 0,
+       "quando": "risco",
+       "entra": "cai",
+       "acoes": []
+      },
+      {
+       "id": "predador",
+       "peca": "leopard",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 60,
+       "tam": 35,
+       "x": 78,
+       "camada": 0,
+       "vira": true,
+       "quando": "predacao",
+       "entra": "direita",
+       "acoes": [
+        {
+         "faz": "pula",
+         "quando": "predacao"
+        }
+       ]
+      }
+     ],
+     "efeitos": [
+      {
+       "tipo": "perigo",
+       "em": "aviso",
+       "quando": "risco"
+      }
+     ],
+     "fluxos": [],
+     "passagem": "tentaculos"
+    },
+    "passagem_antes": "onda"
+   }
+  },
+  {
+   "id": "c5",
+   "tipo": "palco",
+   "fala": "Uma grande parcela da mortalidade delas acontece justamente durante essas expedições.",
+   "dados": {
+    "titulo": "Mortalidade alta",
+    "textos": [],
+    "receita": {
+     "ideia": "Um gráfico de risco subindo indica o perigo mortal das expedições ao solo.",
+     "cenario": "raios",
+     "elementos": [
+      {
+       "id": "fantasma",
+       "peca": "ghost",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 60,
+       "tam": 26,
+       "x": 22,
+       "camada": 0,
+       "quando": "",
+       "entra": "cai",
+       "acoes": [
+        {
+         "faz": "flutua",
+         "quando": "expedicoes"
+        }
+       ]
+      },
+      {
+       "id": "graf",
+       "especial": "grafico",
+       "sentido": "sobe",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 45,
+       "tam": 46,
+       "x": 59,
+       "camada": 0,
+       "quando": "mortalidade",
+       "entra": "brota",
+       "acoes": []
+      }
+     ],
+     "efeitos": [],
+     "fluxos": [],
+     "mascote": {
+      "humor": "surpreso",
+      "lugar": "esquerda",
+      "quando": "mortalidade"
+     },
+     "passagem": "bolhas"
+    },
+    "passagem_antes": "tentaculos"
+   }
+  },
+  {
+   "id": "c6",
+   "tipo": "palco",
+   "fala": "Você teria coragem de arriscar a vida só para ir ao banheiro?",
+   "dados": {
+    "titulo": "Risco de vida",
+    "textos": [],
+    "receita": {
+     "ideia": "Um ponto de interrogação surge sobre a privada questionando a coragem do espectador.",
+     "cenario": "sala",
+     "elementos": [
+      {
+       "id": "privada",
+       "peca": "toilet",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 60,
+       "tam": 40,
+       "x": 65,
+       "camada": 0,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": [
+        {
+         "faz": "balanca",
+         "quando": "banheiro"
+        }
+       ]
+      },
+      {
+       "id": "interrogacao",
+       "peca": "red-question-mark",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 65,
+       "tam": 26,
+       "x": 32,
+       "camada": 0,
+       "quando": "coragem",
+       "entra": "pula",
+       "acoes": [
+        {
+         "faz": "gira",
+         "quando": "arriscar"
+        }
+       ]
+      }
+     ],
+     "efeitos": [],
+     "fluxos": [],
+     "camera": {
+      "faz": "treme",
+      "em": "privada",
+      "quando": "banheiro"
+     },
+     "passagem": "circulo"
+    },
+    "passagem_antes": "bolhas"
+   }
+  }
+ ]
+}

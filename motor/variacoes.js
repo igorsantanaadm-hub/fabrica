@@ -52,6 +52,8 @@ const APOIO = `window.VZ={prontas:false,lista:[],cena(tipo,id,est,d,dur,ate,cheg
     if(!c.f)c.f=KIT3D.criar(tipo,document.getElementById(id+'-tela'),est,d,dur); c.f(c.t);
     if(ate){const x=Math.min(1,Math.max(0,(c.t-.45)/(chega-.45)));document.getElementById(id+'-n').textContent=Math.round(ate*x*x*(3-2*x)).toLocaleString('pt-BR');}
     return v;}; VZ.lista.push({c,desenha}); return desenha;},
+  palco(id,est,r,dur){ const c={t:0,f:null}; const desenha=v=>{c.t=+v; if(!VZ.prontas)return v; const tela=document.getElementById(id+'-tela');
+    if(!c.f)c.f=PALCO.criar(tela,est,r,dur,n=>document.querySelector('img[data-peca="'+n+'"]')); c.f(c.t); return v;}; VZ.lista.push({c,desenha}); return desenha;},
   async abrir(fontes){ await Promise.all(fontes.map(f=>document.fonts.load("800 90px '"+f+"'",'AÇ09').catch(()=>0)));
     await Promise.all([...document.querySelectorAll('img[id$="-img"]')].map(i=>i.decode().catch(()=>0)));
     VZ.prontas=true; VZ.lista.forEach(x=>x.desenha(x.c.t)); const T=window.__timelines.main, t=T.time(); T.seek(Math.max(0,t-.001)); T.seek(t); window.__vzPronto=true; }};`;
@@ -84,11 +86,13 @@ function fontesLocais(nomes) {
 
 // O que a página precisa ter quando a ficha usa alguma variação (vazio se não usa: vídeo antigo continua igual)
 function preparar(ficha, est, pasta) {
-  if (!ficha.cenas.some(c => TIPOS[c.tipo])) return { css: '', head: '', fim: '' };
-  fs.writeFileSync(path.join(pasta, 'assets', 'three.js'), three());
-  fs.copyFileSync(path.join(__dirname, 'variacoes-kit.js'), path.join(pasta, 'assets', 'variacoes-kit.js'));
+  const tem3d = ficha.cenas.some(c => TIPOS[c.tipo]), temPalco = ficha.cenas.some(c => c.tipo === 'palco');
+  if (!tem3d && !temPalco) return { css: '', head: '', fim: '' };
+  const arqs = [];   // só entra na página o que a ficha usa (o Three.js é pesado e o palco 2D não precisa dele)
+  if (tem3d) { fs.writeFileSync(path.join(pasta, 'assets', 'three.js'), three()); fs.copyFileSync(path.join(__dirname, 'variacoes-kit.js'), path.join(pasta, 'assets', 'variacoes-kit.js')); arqs.push('three.js', 'variacoes-kit.js'); }
+  if (temPalco) { fs.copyFileSync(path.join(__dirname, 'palco-kit.js'), path.join(pasta, 'assets', 'palco-kit.js')); arqs.push('palco-kit.js'); }
   const fontes = [...new Set([est.fonte_titulo, est.fonte_texto, est.fonte_painel].filter(Boolean))];
-  return { css: fontesLocais(fontes) + css(est), head: `<script src="assets/three.js"></script><script src="assets/variacoes-kit.js"></script><script>${APOIO}</script>`, fim: `VZ.abrir(${JSON.stringify(fontes)});` };
+  return { css: fontesLocais(fontes) + css(est) + (temPalco ? require('./palco').css(est) : ''), head: arqs.map(a => `<script src="assets/${a}"></script>`).join('') + `<script>${APOIO}</script>`, fim: `VZ.abrir(${JSON.stringify(fontes)});` };
 }
 
 // Escolhe a próxima variação do canal: nunca a última usada; entre as outras, a que está há mais tempo sem aparecer.

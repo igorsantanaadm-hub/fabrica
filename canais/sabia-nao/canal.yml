@@ -3,8 +3,8 @@ id: sabia-nao
 nome: "Sabia Não?"
 idioma: pt-BR
 
-# Voz do teste: Edge (só uso interno). O robô de verdade usa Gemini TTS (voz Kore).
-voz: { motor: edge, nome: pt-BR-AntonioNeural }
+# Voz do teste: Kokoro, a voz reserva do robô. O robô de verdade usa Gemini TTS (voz Kore).
+voz: { motor: kokoro, nome: pf_dora, velocidade: 1.05 }
 
 formatos: ["9:16"]
 legenda: { "9:16": karaoke }
@@ -26,3 +26,9 @@ estilo:
 
 # Rodízio de cenas de abertura: o motor nunca repete a última usada (motor/variacoes.js → escolherVisual)
 visuais: [mergulho, painel, domino]
+
+# Mascote que reage embaixo da cena no "palco" (motor/palco.js)
+mascote:
+  surpreso: marca/polvo-surpreso.png
+  curioso: marca/polvo-curioso.png
+  rindo: marca/polvo-rindo.png

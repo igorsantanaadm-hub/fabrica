@@ -1,0 +1,484 @@
+{
+ "versao": 1,
+ "id": "palco-vulcao",
+ "canal": "sabia-nao",
+ "titulo": "O ano em que o verão sumiu",
+ "fontes": [],
+ "cenas": [
+  {
+   "id": "c1",
+   "tipo": "palco",
+   "fala": "Se um vulcão apagar o sol...",
+   "dados": {
+    "titulo": "O ano sem verão",
+    "textos": [],
+    "receita": {
+     "ideia": "Um vulcão gigante solta fumaça no céu cobrindo o sol.",
+     "cenario": "por_do_sol",
+     "elementos": [
+      {
+       "id": "vulcao",
+       "peca": "volcano",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 60,
+       "tam": 48,
+       "x": 34,
+       "camada": 0,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": []
+      },
+      {
+       "id": "sol",
+       "peca": "sun-with-face",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 75,
+       "tam": 25,
+       "x": 75,
+       "camada": -1,
+       "quando": "",
+       "entra": "ja_esta",
+       "acoes": [
+        {
+         "faz": "some",
+         "quando": "apagar"
+        }
+       ]
+      },
+      {
+       "id": "fumaca",
+       "peca": "cloud",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 60,
+       "tam": 30,
+       "x": 66,
+       "camada": 1,
+       "quando": "apagar",
+       "entra": "brota",
+       "acoes": [
+        {
+         "faz": "cresce",
+         "quando": "apagar"
+        }
+       ]
+      }
+     ],
+     "efeitos": [
+      {
+       "tipo": "fumaca",
+       "em": "vulcao",
+       "quando": "vulcao"
+      }
+     ],
+     "fluxos": [],
+     "camera": {
+      "faz": "aproxima",
+      "em": "vulcao",
+      "quando": "apagar"
+     },
+     "passagem": "circulo"
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "tipo": "palco",
+   "fala": "Em mil oitocentos e quinze, o vulcão Tambora, na Indonésia, entrou em erupção.",
+   "dados": {
+    "titulo": "Vulcão Tambora",
+    "textos": [
+     "1815"
+    ],
+    "receita": {
+     "ideia": "O ano 1815 aparece enquanto o vulcão Tambora entra em erupção violenta.",
+     "cenario": "raios",
+     "elementos": [
+      {
+       "id": "cal",
+       "especial": "calendario",
+       "texto": "1815",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 70,
+       "tam": 30,
+       "x": 25,
+       "camada": 1,
+       "quando": "",
+       "entra": "pula",
+       "acoes": []
+      },
+      {
+       "id": "tambora",
+       "peca": "volcano",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 60,
+       "tam": 50,
+       "x": 65,
+       "camada": 0,
+       "quando": "",
+       "entra": "pula",
+       "acoes": [
+        {
+         "faz": "treme",
+         "quando": "erupcao"
+        }
+       ]
+      }
+     ],
+     "efeitos": [
+      {
+       "tipo": "lava",
+       "em": "tambora",
+       "quando": "erupcao"
+      },
+      {
+       "tipo": "faiscas",
+       "em": "tambora",
+       "quando": "erupcao"
+      }
+     ],
+     "fluxos": [],
+     "camera": {
+      "faz": "treme",
+      "em": "tambora",
+      "quando": "erupcao"
+     },
+     "passagem": "faixas"
+    },
+    "passagem_antes": "circulo"
+   }
+  },
+  {
+   "id": "c3",
+   "tipo": "palco",
+   "fala": "Isso lançou gases e enxofre direto na atmosfera do planeta.",
+   "dados": {
+    "titulo": "Gases na atmosfera",
+    "textos": [],
+    "receita": {
+     "ideia": "O planeta Terra flutua no espaço expelindo gases tóxicos para a atmosfera.",
+     "cenario": "espaco",
+     "elementos": [
+      {
+       "id": "terra",
+       "peca": "globe-showing-americas",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 48.113207547169814,
+       "tam": 44.44444444444444,
+       "x": 50,
+       "camada": 0,
+       "quando": "",
+       "entra": "pula",
+       "acoes": [
+        {
+         "faz": "gira",
+         "quando": "planeta"
+        }
+       ]
+      },
+      {
+       "id": "gases",
+       "peca": "cloud",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 65,
+       "tam": 24,
+       "x": 22,
+       "camada": 1,
+       "quando": "gases",
+       "entra": "brota",
+       "acoes": [
+        {
+         "faz": "cresce",
+         "quando": "atmosfera"
+        }
+       ]
+      },
+      {
+       "id": "enxofre",
+       "peca": "drop-of-blood",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 65,
+       "tam": 18,
+       "x": 78,
+       "camada": 1,
+       "quando": "enxofre",
+       "entra": "cai",
+       "acoes": []
+      }
+     ],
+     "efeitos": [
+      {
+       "tipo": "fumaca",
+       "em": "gases",
+       "quando": "atmosfera"
+      }
+     ],
+     "fluxos": [
+      {
+       "de": "terra",
+       "para": "gases",
+       "quando": "lancou",
+       "peca": "droplet"
+      }
+     ],
+     "passagem": "onda"
+    },
+    "passagem_antes": "faixas"
+   }
+  },
+  {
+   "id": "c4",
+   "tipo": "palco",
+   "fala": "Esses gases bloquearam a luz do sol e derrubaram as temperaturas globais.",
+   "dados": {
+    "titulo": "Luz do sol bloqueada",
+    "textos": [],
+    "receita": {
+     "ideia": "Nuvens cinzas cobrem a luz do sol e o termômetro despenca congelado.",
+     "cenario": "dia",
+     "elementos": [
+      {
+       "id": "sol_dia",
+       "peca": "sun",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 70,
+       "tam": 32,
+       "x": 30,
+       "camada": -1,
+       "quando": "",
+       "entra": "pula",
+       "acoes": []
+      },
+      {
+       "id": "gases_cobertura",
+       "peca": "cloud",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 66,
+       "tam": 38,
+       "x": 20,
+       "camada": 0,
+       "quando": "bloquearam",
+       "entra": "esquerda",
+       "acoes": [
+        {
+         "faz": "anda",
+         "quando": "bloquearam",
+         "para_x": 30
+        }
+       ]
+      },
+      {
+       "id": "termo",
+       "especial": "termometro",
+       "de": 80,
+       "ate": 10,
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 48.113207547169814,
+       "tam": 21.16402116402116,
+       "x": 75,
+       "camada": 1,
+       "quando": "derrubaram",
+       "entra": "cai",
+       "acoes": []
+      }
+     ],
+     "efeitos": [
+      {
+       "tipo": "gela",
+       "em": "termo",
+       "quando": "temperaturas"
+      }
+     ],
+     "fluxos": [],
+     "camera": {
+      "faz": "aproxima",
+      "em": "termo",
+      "quando": "temperaturas"
+     },
+     "passagem": "bolhas"
+    },
+    "passagem_antes": "onda"
+   }
+  },
+  {
+   "id": "c5",
+   "tipo": "palco",
+   "fala": "Por isso, mil oitocentos e dezesseis virou o Ano Sem Verão, com neve e geadas na América do Norte e na Europa.",
+   "dados": {
+    "titulo": "Neve no verão",
+    "textos": [],
+    "receita": {
+     "ideia": "Uma casa de campo fica coberta de neve e um boneco de neve brota.",
+     "cenario": "neve",
+     "elementos": [
+      {
+       "id": "casa_neve",
+       "peca": "house-with-garden",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 60,
+       "tam": 42,
+       "x": 28,
+       "camada": 0,
+       "quando": "",
+       "entra": "pula",
+       "acoes": [
+        {
+         "faz": "treme",
+         "quando": "geadas"
+        }
+       ]
+      },
+      {
+       "id": "boneco",
+       "peca": "snowman",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 60,
+       "tam": 28,
+       "x": 75,
+       "camada": 1,
+       "quando": "neve",
+       "entra": "brota",
+       "acoes": []
+      },
+      {
+       "id": "nuvem_neve",
+       "peca": "cloud-with-snow",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 74.15094339622642,
+       "tam": 30,
+       "x": 52,
+       "camada": 1,
+       "quando": "ano",
+       "entra": "cai",
+       "acoes": []
+      }
+     ],
+     "efeitos": [
+      {
+       "tipo": "neve",
+       "em": "nuvem_neve",
+       "quando": "neve"
+      }
+     ],
+     "fluxos": [],
+     "passagem": "tentaculos"
+    },
+    "passagem_antes": "bolhas"
+   }
+  },
+  {
+   "id": "c6",
+   "tipo": "palco",
+   "fala": "Você aguentaria um verão com neve?",
+   "dados": {
+    "titulo": "Neve no *verão*",
+    "textos": [],
+    "receita": {
+     "ideia": "Uma pessoa treme no frio enquanto tenta comer sorvete na neve.",
+     "cenario": "montanhas",
+     "elementos": [
+      {
+       "id": "pessoa_frio",
+       "peca": "man",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "chao",
+       "altura": 60,
+       "tam": 36,
+       "x": 35,
+       "camada": 0,
+       "quando": "",
+       "entra": "pula",
+       "acoes": [
+        {
+         "faz": "treme",
+         "quando": "neve"
+        }
+       ]
+      },
+      {
+       "id": "sorvete",
+       "peca": "shaved-ice",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 35,
+       "tam": 22,
+       "x": 65,
+       "camada": 1,
+       "quando": "verao",
+       "entra": "pula",
+       "acoes": [
+        {
+         "faz": "encolhe",
+         "quando": "neve"
+        }
+       ]
+      },
+      {
+       "id": "sol_frio",
+       "peca": "sun-behind-rain-cloud",
+       "quantos": 1,
+       "forma": "fila",
+       "apoio": "ar",
+       "altura": 75,
+       "tam": 25,
+       "x": 80,
+       "camada": 0,
+       "quando": "",
+       "entra": "pula",
+       "acoes": []
+      }
+     ],
+     "efeitos": [
+      {
+       "tipo": "gela",
+       "em": "pessoa_frio",
+       "quando": "neve"
+      }
+     ],
+     "fluxos": [],
+     "camera": {
+      "faz": "aproxima",
+      "em": "pessoa_frio",
+      "quando": "aguentaria"
+     },
+     "mascote": {
+      "humor": "surpreso",
+      "lugar": "centro",
+      "quando": "aguentaria"
+     },
+     "passagem": "onda"
+    },
+    "passagem_antes": "tentaculos"
+   }
+  }
+ ]
+}

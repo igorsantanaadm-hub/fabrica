@@ -70,7 +70,7 @@ function numerosDaFala(fala) {
 // ------------------------------------------------------------------ números escritos na tela
 // Campos que não aparecem escritos na tela (caminhos, horários, posições) e o crédito da imagem (o ano da pintura,
 // "David, 1812", não é afirmação do roteiro)
-const FORA_DA_TELA = /^(arquivo|ate|de|foco|quando.*|indice|total|credito|fonte|camera|enquadramento|lon|lat|rota|serie|ufs|uf|municipios|cidade)$/;
+const FORA_DA_TELA = /^(arquivo|ate|de|foco|quando.*|indice|total|credito|fonte|camera|enquadramento|lon|lat|rota|serie|ufs|uf|municipios|cidade|receita|passagem_antes)$/;
 
 function numerosDoTexto(txt) {
   const out = [];

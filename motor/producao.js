@@ -36,7 +36,7 @@ const log = (...a) => console.log(new Date().toLocaleTimeString('pt-BR'), ...a);
 // Datas históricas ("29 nov 1807", "1808") passam. Uma cena pode liberar data recente com "permite_data": true
 // (ex.: "em 2025 o museu reabriu" num vídeo de História).
 const CAMPOS_DATA = ['edicao', 'data_publicacao', 'publicado_em', 'atualizado_em'];   // campos proibidos
-const FORA_DA_TELA = /^(arquivo|ate|de|foco|quando.*|indice|total|credito|fonte|camera|enquadramento|lon|lat|rota|valor|gols|pesos|destaque)$/;
+const FORA_DA_TELA = /^(arquivo|ate|de|foco|quando.*|indice|total|credito|fonte|camera|enquadramento|lon|lat|rota|valor|receita|passagem_antes|gols|pesos|destaque)$/;
 const MESES = 'jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez';
 function datasNaTela(f, ano = new Date().getFullYear()) {
   const erros = [], avisos = [];
@@ -113,7 +113,7 @@ function carregarCanal(id) {
   const conf = yaml.load(fs.readFileSync(path.join(dir, 'canal.yml'), 'utf8'));
   const arqCenas = path.join(dir, 'cenas.js');
   const proprio = fs.existsSync(arqCenas) ? require(arqCenas) : {};
-  return { conf, dir, tipos: Object.assign({}, TIPOS_MOTOR, VARIACOES.TIPOS, proprio.TIPOS || {}), css: proprio.css || (() => '') };
+  return { conf, dir, tipos: Object.assign({}, TIPOS_MOTOR, VARIACOES.TIPOS, require('./palco').TIPOS, proprio.TIPOS || {}), css: proprio.css || (() => '') };
 }
 
 // ------------------------------------------------------------------ 2. narração (Edge, com cache)
@@ -124,7 +124,14 @@ function narrar(ficha, canal, pasta) {
     return { texto: c.fala.trim(), saida: path.join(pasta, chave + '.mp3') };
   });
   fs.mkdirSync(pasta, { recursive: true });
-  const pedido = path.join(pasta, 'pedido.json');
+  const pedido = path.join(pasta, 'pedido-' + process.pid + '.json');
+  // voz Kokoro (a mesma reserva dos robôs): roda neste computador, sem conta; precisa do Python com kokoro-onnx
+  if (voz.motor === 'kokoro') {
+    const faltam = itens.map(i => Object.assign(i, { saida: i.saida.replace(/\.mp3$/, '-k.wav') })).filter(i => !fs.existsSync(i.saida + '.json'));
+    fs.writeFileSync(pedido, JSON.stringify({ voz: voz.nome || 'pf_dora', velocidade: voz.velocidade || 1.05, pasta: path.join(RAIZ, 'cache', 'kokoro'), itens: faltam }));
+    if (faltam.length) execFileSync(process.env.PYTHON || 'python3', [path.join(__dirname, 'narrar_kokoro.py'), pedido], { stdio: ['ignore', 'pipe', 'inherit'], timeout: 600000 });
+    return itens.map(it => ({ arquivo: it.saida, segundos: duracao(it.saida), palavras: JSON.parse(fs.readFileSync(it.saida + '.json', 'utf8')) }));
+  }
   fs.writeFileSync(pedido, JSON.stringify({ voz: voz.nome || 'pt-BR-AntonioNeural', taxa: voz.taxa || '+0%', itens }));
   execFileSync('python', [path.join(__dirname, 'narrar.py'), pedido], { stdio: ['ignore', 'pipe', 'inherit'], timeout: 600000 });
   return itens.map(it => ({ arquivo: it.saida, segundos: duracao(it.saida), palavras: JSON.parse(fs.readFileSync(it.saida + '.json', 'utf8')) }));
