@@ -2,15 +2,17 @@
   "name": "fabrica",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
   "scripts": {
-    "test": "node --test \"motor/testes/*.test.js\""
+    "test": "node --test \"motor/testes/*.test.js\" \"robos/testes/*.test.js\""
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
-  "dependencies": {
+  "files": [
+    "robos"
+  ],
+  "devDependencies": {
     "d3-geo": "^3.1.2",
     "ffmpeg-static": "^5.3.0",
     "ffprobe-static": "^3.1.0",
