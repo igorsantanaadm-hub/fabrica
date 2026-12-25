@@ -1,0 +1,32 @@
+{
+ "id": "palco-vulcao",
+ "canal": "sabia-nao",
+ "titulo": "O ano em que o verão sumiu",
+ "origem": "pauta S261218-2 do robô Sabia Não?",
+ "cenas": [
+  {
+   "fala": "Se um vulcão apagar o sol...",
+   "tela": "O ano sem verão"
+  },
+  {
+   "fala": "Em mil oitocentos e quinze, o vulcão Tambora, na Indonésia, entrou em erupção.",
+   "tela": "Vulcão Tambora"
+  },
+  {
+   "fala": "Isso lançou gases e enxofre direto na atmosfera do planeta.",
+   "tela": "Gases na atmosfera"
+  },
+  {
+   "fala": "Esses gases bloquearam a luz do sol e derrubaram as temperaturas globais.",
+   "tela": "Luz do sol bloqueada"
+  },
+  {
+   "fala": "Por isso, mil oitocentos e dezesseis virou o Ano Sem Verão, com neve e geadas na América do Norte e na Europa.",
+   "tela": "Neve no verão"
+  },
+  {
+   "fala": "Você aguentaria um verão com neve?",
+   "tela": "Neve no *verão*"
+  }
+ ]
+}

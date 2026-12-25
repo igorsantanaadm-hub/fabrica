@@ -1,0 +1,32 @@
+{
+ "id": "palco-preguica",
+ "canal": "sabia-nao",
+ "titulo": "Por que o bicho-preguiça arrisca a vida para ir ao banheiro?",
+ "origem": "pauta S261220-1 do robô Sabia Não?",
+ "cenas": [
+  {
+   "fala": "Uma vez por semana a preguiça desce.",
+   "tela": "Descida semanal"
+  },
+  {
+   "fala": "O bicho-preguiça desce da árvore em média apenas uma vez por semana.",
+   "tela": "1 vez por semana"
+  },
+  {
+   "fala": "Ele faz essa viagem ao solo só para defecar.",
+   "tela": "Defecar no solo"
+  },
+  {
+   "fala": "Essa ida ao chão expõe o animal a um grande risco de predação.",
+   "tela": "Grande risco"
+  },
+  {
+   "fala": "Uma grande parcela da mortalidade delas acontece justamente durante essas expedições.",
+   "tela": "Mortalidade alta"
+  },
+  {
+   "fala": "Você teria coragem de arriscar a vida só para ir ao banheiro?",
+   "tela": "Risco de vida"
+  }
+ ]
+}

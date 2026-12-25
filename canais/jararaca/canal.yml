@@ -1,0 +1,30 @@
+# Pacote do canal Jararaca na fábrica (só as VARIAÇÕES VISUAIS, 24/12/2026). O robô de verdade continua igual, no repo dele.
+id: jararaca
+nome: "Jararaca"
+idioma: pt-BR
+
+# Voz do teste: Edge (só uso interno). O robô de verdade usa Gemini TTS (voz Kore).
+voz: { motor: edge, nome: pt-BR-AntonioNeural }
+
+formatos: ["9:16"]
+legenda: { "9:16": karaoke }
+trilha: ambiente
+efeitos: { grao: false, vinheta: true }
+
+# Cores e fontes da ficha do canal na central (ouro = destaque, lacre = segunda cor)
+estilo:
+  fundo: "#0C0C0C"
+  pergaminho: "#FFFFFF"
+  ouro: "#FEC901"
+  lacre: "#FEC901"
+  sobre_lacre: "#0C0C0C"
+  escuro: "#0C0C0C"
+  lado_a: "#D8D8D8"
+  sobre_lado_a: "#0C0C0C"
+  piso: "#1C1C1C"
+  peca2: "#2A2A2A"
+  fonte_titulo: "Anton"
+  fonte_texto: "Archivo"
+
+# Rodízio de cenas de abertura: o motor nunca repete a última usada (motor/variacoes.js → escolherVisual)
+visuais: [domino, painel, balanca]

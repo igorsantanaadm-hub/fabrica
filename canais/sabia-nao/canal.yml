@@ -1,0 +1,32 @@
+# Pacote do canal Sabia Não? na fábrica (só as VARIAÇÕES VISUAIS, 24/12/2026). O robô de verdade continua igual, no repo dele.
+id: sabia-nao
+nome: "Sabia Não?"
+idioma: pt-BR
+
+# Voz do teste: Kokoro, a voz reserva do robô. O robô de verdade usa Gemini TTS (voz Kore).
+voz: { motor: kokoro, nome: pf_dora, velocidade: 1.05 }
+
+formatos: ["9:16"]
+legenda: { "9:16": karaoke }
+trilha: ambiente
+efeitos: { grao: false, vinheta: true }
+
+# Cores e fontes da ficha do canal na central (ouro = destaque, lacre = segunda cor)
+estilo:
+  fundo: "#19B5A9"
+  pergaminho: "#FFFFFF"
+  ouro: "#FFCB3D"
+  lacre: "#FF5A6E"
+  escuro: "#1B1446"
+  agua: "#2ED3C6"
+  abismo: "#1B1446"
+  caixa_alta: false
+  fonte_titulo: "Fredoka"
+  fonte_texto: "Fredoka"
+
+# Rodízio de cenas de abertura: o motor nunca repete a última usada (motor/variacoes.js → escolherVisual)
+visuais: [mergulho, painel, domino]
+
+# Mascote que reage embaixo da cena no "palco": desenhado em partes, com 9 humores (motor/palco-polvo.js)
+mascote:
+  desenho: polvo
