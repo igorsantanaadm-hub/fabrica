@@ -7,6 +7,9 @@ regras); o motor (`motor/`) não conhece nenhum canal. Começou em 08/12/2026 co
 Os robôs antigos (Sabia Não, Giro60, Varzeiro, E Você?, Jararaca) continuam nos repos deles; o que der certo aqui
 é levado para lá depois, se valer a pena.
 
+**Peças dos robôs (`robos/`, 25/12/2026):** código igual que saiu de Giro 60, VARzeiro, E Você? e Sabia Não. Cada robô baixa
+esta pasta pelo npm, presa a um commit. Leia `robos/README.md` antes de mexer, e não feche o repositório: os robôs param.
+
 ## Quem é o dono
 Igor: pouca experiência com programação, constrói com IA. Explique em português simples antes de fazer, código
 comentado em português, e pergunte antes de qualquer serviço, conta ou dependência nova (dizendo custo e limite grátis).
