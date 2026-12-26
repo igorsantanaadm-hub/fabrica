@@ -54,6 +54,13 @@ function avisos(mp4) {
   try { const l = frases(medir(mp4)); console.log('fábrica (só aviso): ' + (l.length ? l.join(' · ') : 'tudo certo')); return l; }
   catch (e) { console.log('fábrica: não consegui medir (' + String(e.message).slice(0, 160) + '); o vídeo segue normal'); return []; }
 }
-module.exports = { avisos, medirPelaLinhaDeComando, medir, brilho, frases, lerParados, LIMITES };
+// Teto de tamanho para a montagem final (26/12/2026): estilo de textura (risografia, retícula) inchava o arquivo (55 e 96 MB no Giro 60) e
+// o vídeo era refeito sem o estilo. Só limita o pico: vídeo leve sai igual. Vídeo longo (mais de 2 min) fica sem teto, não vai pelo Telegram.
+function tetoDeTamanho(segundos, mb = 38) {
+  if (!(segundos > 0) || segundos > 120) return [];
+  const k = Math.min(8000, Math.floor(mb * 8388.6 / segundos) - 160);
+  return ['-maxrate', k + 'k', '-bufsize', k * 2 + 'k'];
+}
+module.exports = { tetoDeTamanho, avisos, medirPelaLinhaDeComando, medir, brilho, frases, lerParados, LIMITES };
 // linha de comando: quem chama é o robo/fabrica.js de cada robô
 function medirPelaLinhaDeComando(arquivo) { const m = medir(arquivo); console.log(JSON.stringify(m)); console.log(frases(m).join('\n') || 'tudo certo'); }

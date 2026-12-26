@@ -59,3 +59,8 @@ test('cortes: vídeo deitado vira em pé, com som e a duração do capítulo', {
   const s = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height,codec_type:format=duration', '-of', 'json', r[0].mp4], { encoding: 'utf8' }), j = JSON.parse(s.stdout);
   assert.deepStrictEqual([j.streams.length, j.streams[0].width, j.streams[0].height], [2, 1080, 1920]); assert.ok(Math.abs(Number(j.format.duration) - 4) < 0.2);
 });
+
+test('teto de tamanho: 70 s cabem no Telegram, vídeo longo fica livre', () => {
+  const [, k, , b] = F.tetoDeTamanho(70); assert.ok((parseInt(k) + 160) * 1000 * 72 / 8 / 1048576 < 45 && parseInt(b) === 2 * parseInt(k));
+  assert.deepStrictEqual(F.tetoDeTamanho(300), []); assert.deepStrictEqual(F.tetoDeTamanho(NaN), []);
+});
