@@ -44,6 +44,8 @@ test('aprender: compara com o normal da rede e cala com poucos dados', () => {
 });
 test('aprender: sem os números o robô segue', () => assert.strictEqual(A.licoesDoRobo({ RAIZ: '/nao', ARQ: { pautas: '/nao' }, lerJsonl: () => { throw new Error('x'); } }, 'tema', { log: mudo }), ''));
 
+test('aprender: assunto sem números vale o normal', () => assert.strictEqual(A.notaPorAssunto({ RAIZ: '/nao', lerJsonl: () => [] })('mundo'), 1));
+
 test('cortes: capítulo inteiro, no tamanho certo, os que rendem mais e na ordem do vídeo', () => {
   const painel = [['gancho', -1, 0, 5], ['cena', 0, 5, 30], ['cena', 1, 30, 40], ['cena', 2, 40, 70], ['cena', 3, 70, 90], ['cena', 4, 90, 115], ['fechamento', -1, 115, 120]].map(([tipo, cena, inicio, fim]) => ({ tipo, cena, inicio, fim }));
   const cenas = [{ noticia: 1, capitulo: 'A' }, { noticia: 2, capitulo: 'curto' }, { noticia: 3, capitulo: 'B' }, { noticia: 3, capitulo: 'B' }, { noticia: 4, capitulo: 'C' }];

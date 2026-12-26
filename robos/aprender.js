@@ -60,4 +60,9 @@ function licoesDoRobo(c, para, { log = c.log, ativo = true } = {}) {
     log('aprender (' + para + '): ' + (t ? 'mandei à IA o que rendeu mais e menos' : 'poucos números ainda; sem recado')); return t;
   } catch (e) { log('aprender: não consegui ler os números (' + String(e.message).slice(0, 120) + '); segue sem'); return ''; }
 }
-module.exports = { licoes, licoesDoRobo, notas, grupos, visualizacoes };
+// assunto → quanto ele rende no canal (1 = normal). Usado para escolher os cortes do vídeo longo
+function notaPorAssunto(c) {
+  let g = []; try { g = grupos(notas(c.lerJsonl(require('path').join(c.RAIZ, 'dados', 'metricas.jsonl')))); } catch (e) { /* sem números: todos valem 1 */ }
+  const m = new Map(g.map(k => [k.nome, k.nota])); return assunto => m.has(assunto) ? m.get(assunto) : 1;
+}
+module.exports = { licoes, licoesDoRobo, notaPorAssunto, notas, grupos, visualizacoes };
