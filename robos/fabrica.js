@@ -18,7 +18,8 @@ const ultimo = (txt, re) => { const m = [...txt.matchAll(re)].pop(); return m ? 
 
 // brilho (16 = preto, 235 = branco) do último quadro lido com estas opções de entrada
 function brilho(mp4, entrada, saida) {
-  const t = ff([...entrada, '-i', mp4, '-an', ...saida, '-vf', 'scale=270:-2,signalstats,metadata=print:file=-', '-f', 'null', '-']);
+  // 25/12/2026: trim = só o 1º quadro mesmo. FFmpeg novo passa outros quadros pelo filtro antes de parar, e a conta pegava o último (começo preto passava)
+  const t = ff([...entrada, '-i', mp4, '-an', ...saida, '-vf', (saida.includes('-frames:v') ? 'trim=end_frame=1,' : '') + 'scale=270:-2,signalstats,metadata=print:file=-', '-f', 'null', '-']);
   return { medio: ultimo(t, /signalstats\.YAVG=([\d.]+)/g), max: ultimo(t, /signalstats\.YMAX=([\d.]+)/g) };
 }
 // trechos parados, a partir do que o ffmpeg escreve (puro, testável). Parado até o fim vem sem "duration": usa a duração do vídeo.
@@ -53,6 +54,6 @@ function avisos(mp4) {
   try { const l = frases(medir(mp4)); console.log('fábrica (só aviso): ' + (l.length ? l.join(' · ') : 'tudo certo')); return l; }
   catch (e) { console.log('fábrica: não consegui medir (' + String(e.message).slice(0, 160) + '); o vídeo segue normal'); return []; }
 }
-module.exports = { avisos, medirPelaLinhaDeComando, medir, frases, lerParados, LIMITES };
+module.exports = { avisos, medirPelaLinhaDeComando, medir, brilho, frases, lerParados, LIMITES };
 // linha de comando: quem chama é o robo/fabrica.js de cada robô
 function medirPelaLinhaDeComando(arquivo) { const m = medir(arquivo); console.log(JSON.stringify(m)); console.log(frases(m).join('\n') || 'tudo certo'); }
