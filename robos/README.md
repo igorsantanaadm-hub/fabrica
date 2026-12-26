@@ -6,6 +6,9 @@ Código que era copiado em cada robô (Giro 60, VARzeiro, E Você? e Sabia Não)
 | Peça | O que faz |
 |---|---|
 | `fabrica.js` | mede o MP4 pronto: tela preta, imagem parada, volume |
+| `conserto.js` | arruma o MP4 (tela preta, imagem parada, volume) e diz o que ainda pede para refazer |
+| `aprender.js` | resume, sem IA, o que rendeu mais e menos no canal, para a triagem e o roteiro |
+| `cortes.js` | tira do vídeo longo os capítulos que viram vídeo curto em pé |
 | `cotas.js` | anota o uso das cotas grátis em `dados/cotas.json` do robô |
 | `aviso.js` | avisa no Telegram quando um passo do workflow falha |
 | `youtube.js` | lê os números dos vídeos direto do YouTube |
