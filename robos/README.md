@@ -12,6 +12,7 @@ Código que era copiado em cada robô (Giro 60, VARzeiro, E Você? e Sabia Não)
 | `cotas.js` | anota o uso das cotas grátis em `dados/cotas.json` do robô |
 | `aviso.js` | avisa no Telegram quando um passo do workflow falha |
 | `youtube.js` | lê os números dos vídeos direto do YouTube |
+| `efeitos.js` | som suave nas trocas de cena, feito por fórmula; cala em assunto sério (nasce desligado: `config.yml → efeitos_sonoros`) |
 | `estilos.js`, `estilos-desenho.js` | rodízio dos estilos visuais e o desenho |
 | `encena/`, `papel3d/` | cenas criadas da fala (bonecos, palco, peças 3D) e o mundo de papel |
 
