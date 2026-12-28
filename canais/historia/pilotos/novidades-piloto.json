@@ -1,0 +1,54 @@
+{
+  "versao": 1,
+  "id": "H-novidades",
+  "canal": "historia",
+  "titulo": "Piloto das novidades visuais (diagrama, ícone animado, marca à mão, luz no corte)",
+  "nota": "Piloto visual (22/12/2026), não é para publicar. Fatos tirados da ficha 1808-teste.json. O ícone do navio foi desenhado por nós (canais/historia/icones/gerar-navio.js).",
+  "fontes": [
+    { "texto": "Arquivo Nacional — A chegada da família real portuguesa (1808)", "url": "https://www.gov.br/arquivonacional" },
+    { "texto": "Biblioteca Nacional — 1808, a corte no Brasil", "url": "https://www.bn.gov.br" }
+  ],
+  "cenas": [
+    {
+      "id": "abertura",
+      "tipo": "titulo",
+      "fala": "Em mil oitocentos e sete, a família real portuguesa fugiu para o Brasil.",
+      "dados": { "sobretitulo": "1807", "titulo": "A corte que fugiu para o Brasil" }
+    },
+    {
+      "id": "causa",
+      "tipo": "diagrama",
+      "transicao": "luz",
+      "fala": "Napoleão mandou fechar os portos aos ingleses. Portugal hesitou. As tropas francesas avançaram, e a corte embarcou.",
+      "dados": {
+        "caixas": [
+          { "texto": "Napoleão exige portos fechados", "quando": "Napoleão" },
+          { "texto": "Portugal hesita", "quando": "Portugal" },
+          { "texto": "Tropas francesas avançam", "quando": "tropas" },
+          { "texto": "A corte embarca", "quando": "corte", "destaque": true }
+        ]
+      }
+    },
+    {
+      "id": "viagem",
+      "tipo": "icone",
+      "fala": "Foram cinquenta e quatro dias no mar até Salvador.",
+      "dados": { "lottie": "../icones/navio.json", "texto": "54 dias", "rotulo": "no mar até Salvador", "quando": "cinquenta" }
+    },
+    {
+      "id": "virada",
+      "tipo": "texto",
+      "transicao": "luz",
+      "fala": "Pela primeira vez, um império europeu passou a ser governado a partir de uma colônia.",
+      "dados": {
+        "texto": "Pela primeira vez, um império europeu passou a ser governado a partir de uma colônia.",
+        "marcas": [
+          { "palavra": "primeira", "estilo": "grifo" },
+          { "palavra": "vez", "estilo": "grifo" },
+          { "palavra": "governado", "estilo": "sublinhado" },
+          { "palavra": "colônia", "estilo": "circulo" }
+        ]
+      }
+    }
+  ]
+}

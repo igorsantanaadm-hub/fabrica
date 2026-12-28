@@ -11,6 +11,7 @@
 //   c.primeira true na 1ª cena do vídeo: ela começa ACESA (o quadro 0 vira a capa; nunca preto)
 //   c.ultima   true na última cena · c.emenda  true se o formato emenda o fim no começo (loop do 9:16)
 const { desenharMapa } = require('./mapa');
+const novidades = require('./novidades');   // marcas à mão, luz no corte, diagrama e ícone animado
 
 // Área segura do vertical (9:16, tela 1080×1920): o que fica fora dela pode ser coberto pela interface das redes
 // (abas no topo; descrição, nome do perfil e botões embaixo; coluna de curtir/comentar/compartilhar à direita).
@@ -96,9 +97,10 @@ function texto(c) {
   const d = c.cena.dados || {}, v = c.vertical, id = c.id;
   const ws = String(d.texto || c.cena.fala).split(/\s+/).filter(Boolean);
   const dest = new Set((d.destaques || []).map(norm));
+  const marcas = novidades.mapaDeMarcas(d);   // palavras grifadas/circuladas à mão (dados.marcas)
   const tempos = horariosDoTexto(c, ws);
   const html = fundo(c) + `<div class="centro" id="${id}-g"><div class="frase" style="font-size:${v ? 84 : 76}px;max-width:${v ? 780 : 1450}px">`
-    + ws.map((w, i) => `<span class="pal${dest.has(norm(w)) ? ' dest' : ''}" id="${id}-w${i}">${esc(w)}</span>`).join(' ')
+    + ws.map((w, i) => `<span class="pal${dest.has(norm(w)) ? ' dest' : ''}${marcas.has(norm(w)) ? ' marcada' : ''}" id="${id}-w${i}">${esc(w)}${marcas.has(norm(w)) ? novidades.desenhoDaMarca(`${id}-m${i}`, w, marcas.get(norm(w))) : ''}</span>`).join(' ')
     + `</div>${d.autor ? `<div class="autor" id="${id}-a">— ${esc(d.autor)}</div>` : ''}</div>`;
   let js = entradaSaida(c);
   // na 1ª cena a frase já é legível no quadro 0 (0.6 em vez de quase apagada) e acende inteira na fala
@@ -106,6 +108,7 @@ function texto(c) {
   ws.forEach((w, i) => {
     js += `tl.fromTo('#${id}-w${i}',{opacity:${apagada},y:${c.primeira ? 0 : 12}},{opacity:1,y:0,duration:0.35,ease:'power2.out'},${f2(tempos[i])});\n`;
     if (dest.has(norm(w))) js += `tl.fromTo('#${id}-w${i}',{scale:1.25},{scale:1,duration:0.5,ease:'back.out(2)'},${f2(tempos[i])});\n`;
+    if (marcas.has(norm(w))) js += novidades.animarMarca(`${id}-m${i}`, marcas.get(norm(w)), tempos[i]);
   });
   if (d.autor) js += `tl.fromTo('#${id}-a',{opacity:0},{opacity:0.8,duration:0.6},${f2(c.fala.fim)});\n`;
   js += `tl.fromTo('#${id}-g',{scale:1},{scale:1.04,duration:${f2(c.dur)},ease:'none'},${f2(c.ini)});\n`;
@@ -311,5 +314,5 @@ function mapa(c) {
   return { html, js };
 }
 
-const TIPOS = { titulo, texto, numero, linha_do_tempo, foto, mapa };
-module.exports = { TIPOS, AREA_SEGURA, momento, horariosDoTexto, norm, esc, f2 };
+const TIPOS = Object.assign({ titulo, texto, numero, linha_do_tempo, foto, mapa }, novidades.TIPOS);
+module.exports = { TIPOS, entradaSaida, fundo, AREA_SEGURA, momento, horariosDoTexto, norm, esc, f2 };
