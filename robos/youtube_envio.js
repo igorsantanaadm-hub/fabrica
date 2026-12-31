@@ -63,8 +63,8 @@ async function jaNoCanal(token, titulo) {
 
 // Sobe o vídeo (arquivo local; envio "resumable": abre a sessão e manda o arquivo de uma vez) e, se houver, a capa (JPG).
 // canalEsperado: trava contra subir no canal errado (o nome do canal autorizado tem que conter este texto,
-// sem contar espaço e maiúscula: "Giro 60", "Giro60" e "canalgiro60" passam).
-const soLetras = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// sem contar espaço, acento e maiúscula: "Giro 60", "canalgiro60" e "E Você?" passam).
+const soLetras = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const canalCerto = (nome, esperado) => !esperado || soLetras(nome).includes(soLetras(esperado));
 async function publicar({ arquivo, titulo, descricao, capa, categoria, tags, canalEsperado = canalDoRobo, ia = true }) {
   const token = await tokenDeAcesso();

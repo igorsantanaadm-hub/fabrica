@@ -70,3 +70,51 @@ test('vídeo: a trilha vem do robô e as pontas não escurecem', () => {
   assert.strictEqual(v.acharTrilha().caminho, path.join('p', 'a.mp3'));
   assert.doesNotMatch(v.filtroImagem(), /fade/);
 });
+
+// ---------------- o que veio do E Você? e do Sabia Não (31/12/2026)
+const cotas = { contar() {}, esgotou() {}, apelido: () => 'g', ehCotaDiariaGoogle: () => false };
+
+test('voz: cada lado do debate sai com a sua voz, na ordem das falas', async () => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'lados-'));
+  const c = robo(() => resposta({ error: { message: 'x' } }, 400));
+  const v = require('../voz')(c, { cotas, estilo: 'E.' });
+  const blocos = [{ texto: 'abre' }, { texto: 'defende', voz: 'a' }, { texto: 'critica', voz: 'b' }, { texto: 'fecha' }];
+  assert.deepStrictEqual([...v.gruposDeVoz(blocos)], [['narradora', [0, 3]], ['a', [1]], ['b', [2]]]);
+  await assert.rejects(v.gerarGemini([blocos[1]], {}, pasta, 'Charon', { aparar: true }), /HTTP 400/);
+  assert.match(c.pedidos[0].o.body, /Charon/);
+});
+
+test('voz: modelo novo do Gemini recebe o jeito de falar à parte; o atual continua igual', () => {
+  const v = require('../voz')(robo(), { cotas, estilo: 'ESTILO.' });
+  assert.deepStrictEqual(v.partesGemini([{ texto: 'oi' }], {}, 'gemini-3.1-flash-tts-preview'), [{ text: 'ESTILO. Leia exatamente o texto abaixo, sem acrescentar nem tirar palavras:\n\noi' }]);
+  assert.deepStrictEqual(v.partesGemini([{ texto: 'oi' }], {}, 'gemini-3.8-flash-tts'), [{ text: 'oi', speech_metadata: { style: 'ESTILO.' } }]);
+  assert.strictEqual(v.fatorAceleracao(40, 50), 1);
+  assert.strictEqual(v.fatorAceleracao(100, 50), 1.2, 'nunca passa de 20% mais rápido');
+});
+
+test('meta: no Sabia Não, o arquivo recusado devolve o erro com o motivo, sem usar o link público', async () => {
+  const c = robo((url, o) => {
+    if (/\/me\?/.test(url)) return resposta({ id: 'pg', instagram_business_account: { id: 'ig' } });
+    if (url.includes('rupload')) return resposta({ debug_info: { type: 'ProcessingFailedError', message: 'Request processing failed', retriable: false } }, 400);
+    if (url.includes('media_publish')) return resposta({ id: 'pub' });
+    if (url.includes('/ig/media')) return o.method === 'POST' ? resposta({ id: 'cont' }) : resposta({ data: [] });
+    return resposta({ status_code: 'FINISHED', status: 'motivo', permalink: 'L' });
+  });
+  const m = require('../meta')(c, { buffer: () => assert.fail('não era para usar o link público'), legenda: () => '', planoB: 'facebook' });
+  await assert.rejects(m.publicarInstagram(arquivo(), 'oi'), /ProcessingFailedError, sem repetição, HTTP 400\) · contêiner: motivo/);
+  assert.strictEqual((await m.publicarInstagramPorLink('https://f.teste/v.mp4', 'oi')).id, 'pub');
+});
+
+test('buffer: campos a mais do YouTube e título de reserva são só de quem pede; conta com ou sem @ é a mesma', () => {
+  const base = { agente: 'x', workerUrl: 'X', workerSegredo: 'X', categoria: '27' };
+  const simples = require('../buffer')(robo(), base), extra = require('../buffer')(robo(), { ...base, youtubeExtra: { privacy: 'public' }, tituloPadrao: 'Sabia Não?' });
+  assert.ok(!('privacy' in simples.montarEntrada({ servico: 'youtube', titulo: 'a' }).metadata.youtube));
+  const y = extra.montarEntrada({ servico: 'youtube', titulo: '' }).metadata.youtube;
+  assert.deepStrictEqual([y.privacy, y.title, y.isAiGenerated], ['public', 'Sabia Não?', true]);
+  assert.ok(simples.mesmaConta({ service: 'tiktok', name: 'canalevoce' }, 'tiktok', '@CanalEVoce') && !simples.mesmaConta({ service: 'tiktok', name: '' }, 'tiktok', ''));
+});
+
+test('youtube: acento e espaço no nome do canal não atrapalham a trava', () => {
+  const y = require('../youtube_envio')({ categoria: '25', canal: 'e voce' });
+  assert.ok(y.canalCerto('E Você?', 'e voce') && y.canalCerto('Canal Sabia Não', 'sabia') && !y.canalCerto('Giro 60', 'e voce'));
+});

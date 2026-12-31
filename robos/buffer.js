@@ -10,8 +10,9 @@ const path = require('path');
 
 // Peça da fábrica. O robô entrega: c (comum.js) e o que é do canal:
 //   agente (nome do robô), workerUrl e workerSegredo (nomes das variáveis da recepção), categoria (padrão do YouTube),
+//   youtubeExtra (campos a mais do YouTube) e tituloPadrao (se o título vier vazio): opcionais, o Sabia Não usa,
 //   guardado (função que devolve quem busca o vídeo pronto: { buscarVideo }) e arquivoTeste (um arquivo pequeno do robô).
-module.exports = (c, { agente, workerUrl, workerSegredo, categoria: categoriaPadrao, guardado, arquivoTeste }) => {
+module.exports = (c, { agente, workerUrl, workerSegredo, categoria: categoriaPadrao, youtubeExtra = {}, tituloPadrao = '', guardado, arquivoTeste }) => {
 
 const ENDPOINT = 'https://api.buffer.com';
 const chave = () => c.segredo('BUFFER_API_KEY').trim();
@@ -56,7 +57,7 @@ function montarEntrada({ canalId, servico, texto, titulo, videoUrl, quando, cate
   if (quando) entrada.dueAt = new Date(quando).toISOString();
   // marcação "conteúdo gerado por IA" da própria rede (regra do canal: sempre avisar que o vídeo é feito com IA)
   if (servico === 'tiktok') entrada.metadata = { tiktok: { isAiGenerated: true } };
-  if (servico === 'youtube') entrada.metadata = { youtube: { title: String(titulo || '').slice(0, 100), isAiGenerated: true, madeForKids: false,
+  if (servico === 'youtube') entrada.metadata = { youtube: { title: String(titulo || '').replace(/[<>]/g, '').slice(0, 100) || tituloPadrao, isAiGenerated: true, madeForKids: false, ...youtubeExtra,
     categoryId: String(categoria || categoriaPadrao) } };
   return entrada;
 }
@@ -76,6 +77,12 @@ async function apagarPost(id) {
 // redes que o robô agenda sozinho pelo Buffer: config.yml → buffer_auto: { tiktok: "nome da conta" } (vazio = não)
 const redesAutomaticas = cfg => Object.entries(cfg.buffer_auto || {}).filter(([, nome]) => String(nome || '').trim())
   .map(([servico, nome]) => ({ servico, nome: String(nome).trim() }));
+
+// a conta do config.yml é este canal? (07/12) Aceita o nome com ou sem @ e sem diferença de maiúsculas,
+// no "name" ou no "displayName" do Buffer: "@canalevoce" e "canalevoce" são a mesma conta.
+const limparNome = t => String(t || '').trim().replace(/^@/, '').toLowerCase();
+const mesmaConta = (canal, servico, nome) => canal.service === servico &&
+  [canal.name, canal.displayName].some(n => limparNome(n) && limparNome(n) === limparNome(nome));
 
 // ------------------------------------------------------------------ contas e canais
 async function canais() {
@@ -135,10 +142,10 @@ async function teste() {
       const url = await linkPublico(arq, 'teste-rascunho.mp4');
       const lista = await canais();
       for (const a of auto) {
-        const ch = lista.find(x => x.service === a.servico && x.name === a.nome);
+        const ch = lista.find(x => mesmaConta(x, a.servico, a.nome));
         if (!ch) { linhas.push('⚠️ ' + a.servico + ': a conta "' + a.nome + '" do config.yml não está no Buffer'); continue; }
         const entrada = Object.assign(montarEntrada({ canalId: ch.id, servico: a.servico, texto: '[teste do robô — rascunho apagado em seguida]',
-          titulo: 'teste', videoUrl: url, quando: null }), { mode: 'addToQueue', saveToDraft: true });
+          titulo: 'teste', videoUrl: url, quando: null, categoria: c.lerConfig().youtube_categoria }), { mode: 'addToQueue', saveToDraft: true });
         const d = await api('mutation ($input: CreatePostInput!) { createPost(input: $input) { __typename ' +
           '... on PostActionSuccess { post { id status } } ... on InvalidInputError { message } ... on LimitReachedError { message } } }', { input: entrada });
         const r = d.createPost || {};
@@ -159,5 +166,5 @@ function linhaDeComando() {
   if (process.argv[2] !== 'teste') { console.error('uso: node robo/buffer.js teste'); process.exit(1); }
   teste().catch(async e => { await c.avisarErro('teste do Buffer', e); process.exit(1); });
 }
-return { linhaDeComando, api, canais, linkPublico, campos, montarEntrada, criarPost, apagarPost, redesAutomaticas };
+return { linhaDeComando, api, canais, linkPublico, campos, montarEntrada, criarPost, apagarPost, redesAutomaticas, mesmaConta };
 };

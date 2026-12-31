@@ -131,12 +131,40 @@ function lerSilencios(texto) {
 
 // ------------------------------------------------------------------ voz 1: Gemini
 const ESTILO_PADRAO = estilo;
-async function gerarGemini(blocos, cfg, pasta, voz) {
+// O texto que vai para o Gemini. 09/12/2026: na história, o Flash-Lite LEU a instrução de estilo em voz alta ("voz calma,
+// confiante..."). Com voz_gemini_roteiro, a direção e o texto vão separados por títulos, no formato do guia de voz do
+// Google: só o que está debaixo de TRANSCRIPT é falado. O debate continua no formato antigo (nunca deu esse problema).
+function pedidoGemini(blocos, cfg) {
+  const estilo = cfg.voz_gemini_estilo || ESTILO_PADRAO;
+  const fala = blocos.map(b => b.texto).join('\n\n');
+  if (!cfg.voz_gemini_roteiro) return estilo + ' Leia exatamente o texto abaixo, sem acrescentar nem tirar palavras:\n\n' + fala;
+  return '### DIRECTOR\'S NOTES (instruções de como falar; NÃO leia esta parte em voz alta)\n' + estilo +
+    '\nLeia SOMENTE o texto da TRANSCRIPT, palavra por palavra, sem acrescentar nada.\n\n#### TRANSCRIPT\n' + fala;
+}
+// 26/12/2026: do Gemini 3.8 em diante, TUDO que está no texto é falado ("strictly as a verbatim transcript", guia do Google).
+// O jeito de falar vai num campo à parte (speech_metadata.style), curto, e a pausa entre os trechos é uma marca. Antes, o
+// robô mandava a direção junto do texto: o personagem lia a instrução em voz alta e a história trocava de voz.
+const separaEstilo = modelo => { const v = String(modelo).match(/^gemini-(\d+)\.(\d+)/); return !!v && (Number(v[1]) > 3 || (Number(v[1]) === 3 && Number(v[2]) >= 8)); };
+function partesGemini(blocos, cfg, modelo) {
+  if (!separaEstilo(modelo)) return [{ text: pedidoGemini(blocos, cfg) }];
+  return [{ text: blocos.map(b => b.texto).join('\n\n<short pause>\n\n'), speech_metadata: { style: cfg.voz_gemini_estilo_curto || cfg.voz_gemini_estilo || ESTILO_PADRAO } }];
+}
+// Silêncio comprido no áudio do Gemini (12/12/2026): no E261210-2 "quem critica" ocupou 27 s para 24 palavras, e refazer
+// o mesmo texto deu de 64 a 75 s. O filtro tira o silêncio do começo (deixa 0,1 s) e encurta toda pausa de mais de 0,4 s
+// (no meio e no fim) para uns 0,6 s. Pausa curta (vírgula, troca de frase) fica como está.
+const FILTRO_APARAR = 'silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.1:' +
+  'stop_periods=-1:stop_duration=0.4:stop_threshold=-40dB:stop_silence=0.2';
+function apararSilencios(arquivo) {
+  const aparado = arquivo.replace(/\.wav$/, '-aparado.wav');
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', arquivo, '-af', FILTRO_APARAR, aparado]);
+  return aparado;
+}
+
+// opcoes.aparar: encurta os silêncios compridos (formato balança; a história usa as pausas para dar o ritmo)
+async function gerarGemini(blocos, cfg, pasta, voz, opcoes = {}) {
   const modelo = cfg.voz_gemini_modelo || 'gemini-3.1-flash-tts-preview';
-  const texto = (cfg.voz_gemini_estilo || ESTILO_PADRAO) + ' Leia exatamente o texto abaixo, sem acrescentar nem tirar palavras:\n\n' +
-    blocos.map(b => b.texto).join('\n\n');
   const corpo = {
-    contents: [{ parts: [{ text: texto }] }],
+    contents: [{ parts: partesGemini(blocos, cfg, modelo) }],
     generationConfig: { responseModalities: ['AUDIO'],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voz || cfg.voz_gemini || 'Kore' } } } },
   };
@@ -165,9 +193,10 @@ async function gerarGemini(blocos, cfg, pasta, voz) {
   // PCM puro, 24 kHz, mono, 16 bits → WAV
   const taxa = Number((String(parte.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1]) || 24000;
   const pcm = path.join(pasta, 'gemini.pcm'), inteiro = path.join(pasta, 'gemini.wav');
-  fs.writeFileSync(pcm, Buffer.from(parte.inlineData.data, 'base64'));
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 's16le', '-ar', String(taxa), '-ac', '1', '-i', pcm, inteiro]);
-  return cortarBlocos(inteiro, blocos, pasta);
+  const som = Buffer.from(parte.inlineData.data, 'base64'), ehWav = som.slice(0, 4).toString() === 'RIFF';   // os modelos novos podem mandar o WAV pronto
+  fs.writeFileSync(pcm, som);
+  execFileSync('ffmpeg', ['-y', '-v', 'error', ...(ehWav ? [] : ['-f', 's16le', '-ar', String(taxa), '-ac', '1']), '-i', pcm, '-ar', '24000', '-ac', '1', inteiro]);
+  return cortarBlocos(opcoes.aparar ? apararSilencios(inteiro) : inteiro, blocos, pasta);
 }
 
 // Corta o áudio inteiro em um arquivo por bloco, nos silêncios entre eles
@@ -181,6 +210,25 @@ function cortarBlocos(inteiro, blocos, pasta) {
     execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', inteiro, '-ss', limites[i].toFixed(3), '-to', limites[i + 1].toFixed(3),
       '-c:a', 'pcm_s16le', '-ar', '24000', '-ac', '1', destino]);
     return { destino, duracao: limites[i + 1] - limites[i] };
+  });
+}
+
+// ------------------------------------------------------------------ duração máxima (12/12/2026)
+// Se a narração inteira passar do máximo, a voz é acelerada de leve (o atempo do FFmpeg não afina a voz).
+// Puro, testável: devolve o fator (1 = não mexe), no máximo "teto" (1,2 = 20% mais rápido, ainda natural).
+// "folga" = os segundos que o vídeo tem além da voz (o respiro do fim).
+function fatorAceleracao(totalVoz, maxSeg, teto = 1.2, folga = 0) {
+  const cabe = maxSeg - folga;
+  if (!(totalVoz > cabe) || !(cabe > 0)) return 1;
+  return Math.min(teto, Math.ceil(totalVoz / cabe * 1000) / 1000);
+}
+// Acelera cada áudio [{ destino, duracao }] pelo fator; devolve a lista nova (mesma ordem)
+function acelerar(audios, fator) {
+  if (fator <= 1) return audios;
+  return audios.map(a => {
+    const destino = a.destino.replace(/\.wav$/, '-rapido.wav');
+    execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', a.destino, '-af', 'atempo=' + fator, '-c:a', 'pcm_s16le', destino]);
+    return Object.assign({}, a, { destino, duracao: a.duracao / fator });
   });
 }
 
@@ -199,6 +247,8 @@ async function gerarKokoro(blocos, cfg, pasta, voz) {
 // blocos = [{ texto }] → { audios: [{ destino, duracao }], motor: 'texto para mostrar no Telegram' }
 // Se o Gemini falhar, usa o Kokoro e conta o motivo (o vídeo nunca deixa de sair por causa da voz).
 async function gerar(blocos, cfg, pasta) {
+  // formato balança (08/12/2026): blocos com "voz" ('a' = quem defende, 'b' = quem critica) saem com outra voz
+  if (blocos.some(b => b.voz)) return gerarPorVoz(blocos, cfg, pasta);
   if ((cfg.voz_motor || 'gemini') === 'gemini') {
     try {
       const audios = await gerarGemini(blocos, cfg, pasta);
@@ -212,6 +262,39 @@ async function gerar(blocos, cfg, pasta) {
   return { audios: await gerarKokoro(blocos, cfg, pasta), motor: 'Kokoro (' + (cfg.voz || 'pf_dora') + ')' };
 }
 
-return { gerar, gerarGemini, gerarKokoro, cortarBlocos, escolherCortes, lerSilencios, frases, dividirLegenda,
+// Uma gravação por voz (a narradora junta abertura, fato e fim num pedido só; cada lado é um pedido): 3 pedidos por vídeo.
+// Os áudios voltam na ordem dos blocos. Se o Gemini falhar em qualquer voz, o vídeo inteiro sai com o Kokoro (2 vozes).
+function gruposDeVoz(blocos) {
+  const grupos = new Map();
+  blocos.forEach((b, i) => { const k = b.voz || 'narradora'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(i); });
+  return grupos;   // Map: voz → índices dos blocos (puro, testável)
+}
+async function gerarPorVoz(blocos, cfg, pasta) {
+  const grupos = gruposDeVoz(blocos);
+  const gravarTudo = async (motor, nomeDe) => {
+    const audios = new Array(blocos.length);
+    for (const [chave, idx] of grupos) {
+      const sub = path.join(pasta, 'voz-' + chave);
+      fs.mkdirSync(sub, { recursive: true });
+      const feitos = await motor(idx.map(i => blocos[i]), cfg, sub, nomeDe(chave));
+      idx.forEach((i, j) => { audios[i] = feitos[j]; });
+    }
+    return audios;
+  };
+  const lados = cfg.vozes_lados || {}, ladosK = cfg.vozes_lados_kokoro || {};
+  const nomes = [cfg.voz_gemini || 'Kore', lados.a || 'Charon', lados.b || 'Aoede'].join(', ');
+  if ((cfg.voz_motor || 'gemini') === 'gemini') {
+    try {
+      const gemini = (b, cf, p, vz) => gerarGemini(b, cf, p, vz, { aparar: true });
+      return { audios: await gravarTudo(gemini, k => k === 'narradora' ? undefined : lados[k]), motor: 'Gemini (' + nomes + ')' };
+    } catch (e) {
+      c.log('voz do Gemini falhou, usando o Kokoro: ' + e.message);
+      return { audios: await gravarTudo(gerarKokoro, k => k === 'narradora' ? undefined : ladosK[k]), motor: 'Kokoro (reserva: ' + e.message.slice(0, 120) + ')' };
+    }
+  }
+  return { audios: await gravarTudo(gerarKokoro, k => k === 'narradora' ? undefined : ladosK[k]), motor: 'Kokoro (vozes por lado)' };
+}
+
+return { gerar, gruposDeVoz, gerarGemini, apararSilencios, FILTRO_APARAR, acelerar, fatorAceleracao, pedidoGemini, partesGemini, gerarKokoro, cortarBlocos, escolherCortes, lerSilencios, frases, dividirLegenda,
   repartirDuracao, baixarModelo, caminhos, PASTA_MODELO, PALAVRAS_MAX };
 };

@@ -28,10 +28,10 @@ Código que era copiado em cada robô (Giro 60, VARzeiro, E Você? e Sabia Não)
 ## Fase 2: voz, montagem e publicação (31/12/2026)
 As cinco últimas peças saíram do Giro 60, sem mudar a lógica. **Só o Giro 60 usa por enquanto** (teste de 3 dias: 31/12 a 02/01).
 O que é do canal (nome, segredos, categoria, estilo da voz, legenda) vem na ligação do robô: veja `robo/{voz,video,meta,buffer,youtube_envio}.js` dele.
-Antes de ligar os outros, trazer para cá o que só eles têm:
-- **VARzeiro:** nada além dos valores do canal.
-- **E Você?:** duas vozes no debate, voz acelerada, corte de silêncio e o formato dos modelos novos do Gemini (`voz`); folga de duração (`video`); nome da conta com ou sem @ (`buffer`).
-- **Sabia Não:** quadros contados e montagem animada (`video`); Instagram pelo link do Facebook (`meta`); campos a mais do YouTube (`buffer`).
+Já têm também o que só um canal usa. Quem não pede, não muda:
+- **E Você?:** duas vozes no debate, voz acelerada, corte de silêncio e o formato dos modelos novos do Gemini (`voz`); `duracao_folga_seg` (`video`); nome da conta com ou sem @ (`buffer`).
+- **Sabia Não:** `quadros` contados, `montarDeQuadros` e `agenda_min_seg` (`video`); `planoB: 'facebook'` (`meta`); `youtubeExtra` e `tituloPadrao` (`buffer`).
+**Ordem para ligar:** Giro 60 (feito), VARzeiro, E Você?, Sabia Não. Um por vez, 3 dias de teste em cada um.
 
 ## Como mudar uma peça
 1. Mude aqui, rode `npm test` e junte na `main`. **Nenhum robô muda ainda**: cada um está preso a um commit.
