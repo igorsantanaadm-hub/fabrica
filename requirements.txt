@@ -1,0 +1,3 @@
+# Dependências de Python da fábrica (instalar com: pip install -r requirements.txt)
+faster-whisper>=1.2   # horário de cada palavra da voz do Gemini (motor/alinhar.py); licença MIT, roda no processador
+edge-tts              # voz de TESTE interno (motor/narrar.py); não vai para publicação

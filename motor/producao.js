@@ -20,6 +20,8 @@ const FFPROBE = require('ffprobe-static').path;
 const { TIPOS: TIPOS_MOTOR, AREA_SEGURA, esc, f2, norm } = require('./cenas');
 const { conferirVideo, conferirProjeto } = require('./conferir');
 const { revisarNumeros } = require('./revisor');
+const { garantirAcervo } = require('./acervo');
+const { narrarGemini } = require('./voz');
 
 const RAIZ = path.join(__dirname, '..');
 const FORMATOS = { '16:9': { L: 1920, A: 1080, res: 'landscape' }, '9:16': { L: 1080, A: 1920, res: 'portrait' } };
@@ -89,7 +91,8 @@ function validarFicha(f, TIPOS = TIPOS_MOTOR, opcoes = {}) {
     const onde = 'cena ' + (c.id || i + 1);
     if (!c.id) erros.push(onde + ': sem id'); else if (ids.has(c.id)) erros.push(onde + ': id repetido'); ids.add(c.id);
     if (!TIPOS[c.tipo]) erros.push(onde + ': tipo "' + c.tipo + '" não existe (há: ' + Object.keys(TIPOS).join(', ') + ')');
-    if (!String(c.fala || '').trim()) erros.push(onde + ': sem fala');
+    // cena muda (vinheta, encerramento): pode não ter fala, desde que diga quanto tempo dura (min_segundos)
+    if (!String(c.fala || '').trim() && !(Number(c.min_segundos) > 0)) erros.push(onde + ': sem fala (ou, se for muda, sem min_segundos)');
     if (c.tipo === 'foto' && !(c.dados && c.dados.arquivo)) erros.push(onde + ': foto sem dados.arquivo');
     if (c.tipo === 'mapa' && !(c.dados && (c.dados.pontos || []).length)) erros.push(onde + ': mapa sem pontos');
   });
@@ -112,21 +115,42 @@ function carregarCanal(id) {
   const conf = yaml.load(fs.readFileSync(path.join(dir, 'canal.yml'), 'utf8'));
   const arqCenas = path.join(dir, 'cenas.js');
   const proprio = fs.existsSync(arqCenas) ? require(arqCenas) : {};
-  return { conf, dir, tipos: Object.assign({}, TIPOS_MOTOR, proprio.TIPOS || {}), css: proprio.css || (() => '') };
+  // sobre: camada opcional do canal por cima do vídeo inteiro (ex.: a plaquinha "Documento Nº 001" nos Shorts)
+  return { conf, dir, tipos: Object.assign({}, TIPOS_MOTOR, proprio.TIPOS || {}), css: proprio.css || (() => ''), sobre: proprio.sobre || null, faixaTopo: proprio.faixaTopo || null };
 }
 
-// ------------------------------------------------------------------ 2. narração (Edge, com cache)
-function narrar(ficha, canal, pasta) {
+// ------------------------------------------------------------------ 2. narração (com cache)
+// voz.motor no canal.yml: "gemini" (a voz de verdade) ou "edge" (teste interno). Sem a chave GEMINI_API_KEY, usa o Edge.
+async function narrar(ficha, canal, pasta) {
   const voz = canal.voz || {};
+  if (voz.motor === 'gemini') {
+    if (process.env.GEMINI_API_KEY) {
+      const comFala = ficha.cenas.filter(c => String(c.fala || '').trim());
+      const vozes = await narrarGemini(comFala, voz, pasta, log);
+      let k = 0;
+      return ficha.cenas.map(c => (String(c.fala || '').trim() ? vozes[k++] : null));
+    }
+    log('⚠️ sem GEMINI_API_KEY: narrando com a voz de teste (Edge), que NÃO pode ir para publicação');
+  }
+  return narrarEdge(ficha, voz, pasta);
+}
+function narrarEdge(ficha, voz, pasta) {
+  voz = voz.motor === 'edge' ? voz : { nome: 'pt-BR-AntonioNeural', taxa: '-4%' };   // a voz do Gemini não serve ao Edge
+  // cena muda (sem fala) não vai para a narração: fica null na lista
   const itens = ficha.cenas.map(c => {
-    const chave = crypto.createHash('sha1').update([voz.nome, voz.taxa, c.fala].join('|')).digest('hex').slice(0, 16);
-    return { texto: c.fala.trim(), saida: path.join(pasta, chave + '.mp3') };
+    const texto = String(c.fala || '').trim();
+    if (!texto) return null;
+    const chave = crypto.createHash('sha1').update([voz.nome, voz.taxa, texto].join('|')).digest('hex').slice(0, 16);
+    return { texto, saida: path.join(pasta, chave + '.mp3') };
   });
-  fs.mkdirSync(pasta, { recursive: true });
-  const pedido = path.join(pasta, 'pedido.json');
-  fs.writeFileSync(pedido, JSON.stringify({ voz: voz.nome || 'pt-BR-AntonioNeural', taxa: voz.taxa || '+0%', itens }));
-  execFileSync('python', [path.join(__dirname, 'narrar.py'), pedido], { stdio: ['ignore', 'pipe', 'inherit'], timeout: 600000 });
-  return itens.map(it => ({ arquivo: it.saida, segundos: duracao(it.saida), palavras: JSON.parse(fs.readFileSync(it.saida + '.json', 'utf8')) }));
+  const comFala = itens.filter(Boolean);
+  if (comFala.length) {
+    fs.mkdirSync(pasta, { recursive: true });
+    const pedido = path.join(pasta, 'pedido.json');
+    fs.writeFileSync(pedido, JSON.stringify({ voz: voz.nome || 'pt-BR-AntonioNeural', taxa: voz.taxa || '+0%', itens: comFala }));
+    execFileSync(process.platform === 'win32' ? 'python' : 'python3', [path.join(__dirname, 'narrar.py'), pedido], { stdio: ['ignore', 'pipe', 'inherit'], timeout: 600000 });
+  }
+  return itens.map(it => it && ({ arquivo: it.saida, segundos: duracao(it.saida), palavras: JSON.parse(fs.readFileSync(it.saida + '.json', 'utf8')) }));
 }
 const duracao = arq => Number(execFileSync(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', arq], { encoding: 'utf8' }).trim());
 const tamanhoImagem = arq => execFileSync(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', arq], { encoding: 'utf8' }).trim().split(',').map(Number);
@@ -136,6 +160,10 @@ function linhaDoTempo(ficha, vozes) {
   let t = 0;
   const cenas = ficha.cenas.map((c, i) => {
     const v = vozes[i];
+    if (!v) {   // cena muda: dura exatamente min_segundos
+      const ini = t, dur = Number(c.min_segundos); t += dur;
+      return { cena: c, ini, dur, fala: { ini, fim: ini }, palavras: [], voz: null };
+    }
     const dur = Math.max(Number(c.min_segundos) || 0, ENTRADA + v.segundos + RESPIRO);
     const ini = t; t += dur;
     const falaIni = ini + ENTRADA;
@@ -174,24 +202,46 @@ function normalizarVolume(entrada, destino, alvo) {
   return { antes: Number(med.input_i) };
 }
 
-function misturarAudio(linha, canal, destino) {
+function misturarAudio(linha, pacote, destino) {
+  const canal = pacote.conf;
   const T = linha.total;
   const ent = [], filtros = [];
-  linha.cenas.forEach((c, i) => {
+  let k = 0;   // número da próxima entrada do FFmpeg
+  linha.cenas.forEach(c => {
+    if (!c.voz) return;   // cena muda
     ent.push('-i', c.voz.arquivo);
     const ms = Math.round(c.fala.ini * 1000);
-    filtros.push(`[${i}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[v${i}]`);
+    filtros.push(`[${k}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[v${k}]`);
+    k++;
   });
-  const n = linha.cenas.length;
+  if (!k) {   // vídeo todo mudo (ex.: teste da vinheta): uma "voz" de silêncio para o resto da mistura funcionar
+    ent.push('-f', 'lavfi', '-i', `anullsrc=r=44100:cl=stereo:d=${f2(T)}`);
+    filtros.push(`[0:a]anull[v0]`);
+    k = 1;
+  }
+  const n = k;
+  // efeitos sonoros das cenas (ex.: o "toc" do lacre na vinheta). Cada tipo de cena pode ter .sons(cena) → [{ em, fonte, volume }]
+  // em = segundos depois do início da cena · fonte = gerador do FFmpeg (som feito na hora, sem direito autoral de ninguém)
+  const sons = [];
+  linha.cenas.forEach(c => {
+    const tipo = pacote.tipos[c.cena.tipo];
+    if (tipo && typeof tipo.sons === 'function') tipo.sons(c.cena).forEach(s => sons.push({ ...s, t: c.ini + s.em }));
+  });
   // trilha "ambiente": acorde de lá menor (lá, dó, mi) com respiração lenta, gerado pelo FFmpeg — sem direito autoral
   const acorde = '0.06*sin(2*PI*110*t)*(0.75+0.25*sin(2*PI*0.07*t))+0.045*sin(2*PI*130.81*t)*(0.7+0.3*sin(2*PI*0.05*t))'
     + '+0.04*sin(2*PI*164.81*t)*(0.7+0.3*sin(2*PI*0.09*t))+0.03*sin(2*PI*220*t)*(0.5+0.5*sin(2*PI*0.03*t))';
   ent.push('-f', 'lavfi', '-i', `aevalsrc=${acorde}:s=44100:d=${f2(T + 1)}`);
+  sons.forEach(s => ent.push('-f', 'lavfi', '-i', s.fonte));
+  const efeitos = sons.map((s, j) => {
+    const ms = Math.round(s.t * 1000);
+    return `[${n + 1 + j}:a]aresample=44100,aformat=channel_layouts=stereo,volume=${s.volume || 1},adelay=${ms}|${ms}[s${j}]`;
+  });
   const filtro = filtros.join(';') + ';'
-    + linha.cenas.map((_, i) => `[v${i}]`).join('') + `amix=inputs=${n}:normalize=0:duration=longest,apad=whole_dur=${f2(T)}[voz];[voz]asplit=2[vA][vB];`
+    + Array.from({ length: n }, (_, i) => `[v${i}]`).join('') + `amix=inputs=${n}:normalize=0:duration=longest,apad=whole_dur=${f2(T)}[voz];[voz]asplit=2[vA][vB];`
     + `[${n}:a]aformat=channel_layouts=stereo,lowpass=f=1400,aecho=0.8:0.7:120|260:0.3|0.2,volume=0.9,afade=t=in:d=2,afade=t=out:st=${f2(Math.max(0, T - 2.5))}:d=2.5[mus];`
     + `[mus][vB]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=500[musd];`
-    + `[vA][musd]amix=inputs=2:normalize=0:duration=first[a]`;
+    + (efeitos.length ? efeitos.join(';') + ';' : '')
+    + `[vA][musd]${sons.map((_, j) => `[s${j}]`).join('')}amix=inputs=${2 + sons.length}:normalize=0:duration=first[a]`;
   // mistura sem ajuste num arquivo intermediário (WAV, sem perda) e depois o volume em duas passadas
   const bruto = destino.replace(/\.[^.]+$/, '') + '-mistura.wav';
   execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y'].concat(ent, ['-filter_complex', filtro, '-map', '[a]', '-t', f2(T), '-c:a', 'pcm_s16le', bruto]), { stdio: ['ignore', 'ignore', 'pipe'], timeout: 300000 });
@@ -297,11 +347,10 @@ const rgba = (hex, a) => { const h = String(hex || '#D4AF37').replace('#', ''); 
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
 // ------------------------------------------------------------------ 6. montar o projeto HyperFrames de um formato
-function css(est, F, vertical) {
+function css(est, F, vertical, S = AREA_SEGURA['9:16']) {
   const tit = `'${est.fonte_titulo}', Georgia, serif`, txt = `'${est.fonte_texto}', Arial, sans-serif`;
   // No vertical, o miolo das cenas fica dentro da área segura (motor/cenas.js → AREA_SEGURA) e acaba em S.miolo,
   // deixando a faixa de baixo da área segura para a legenda palavra por palavra.
-  const S = AREA_SEGURA['9:16'];
   return `*{margin:0;padding:0;box-sizing:border-box}
 html,body{width:${F.L}px;height:${F.A}px;overflow:hidden;background:#000}
 #root{position:relative;width:${F.L}px;height:${F.A}px;overflow:hidden;background:${est.fundo};color:${est.pergaminho};font-family:${txt}}
@@ -377,8 +426,12 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
   fs.copyFileSync(require.resolve('gsap/dist/gsap.min.js'), path.join(pasta, 'assets', 'gsap.min.js'));
   let cenasHtml = '', js = '';
   const emenda = (canal.loop || FORMATOS_LOOP).includes(formato);
+  // a camada do canal pode reservar uma faixa no alto do vertical (ex.: plaquinha dos Shorts): as cenas começam abaixo dela.
+  // A conferência continua usando a área segura inteira.
+  const S0 = AREA_SEGURA['9:16'];
+  const area = Object.assign({}, S0, { y0: S0.y0 + (vertical && pacote.faixaTopo ? pacote.faixaTopo(ficha) : 0) });
   const contexto = (lc, i, id) => ({ cena: lc.cena, id, ini: lc.ini, dur: lc.dur, fala: lc.fala, palavras: lc.palavras, L: F.L, A: F.A, vertical, est,
-    indice: i, total: linha.cenas.length, primeira: i === 0, ultima: i === linha.cenas.length - 1, emenda, dirFicha, dirCanal: pacote.dir, canal });
+    indice: i, total: linha.cenas.length, primeira: i === 0, ultima: i === linha.cenas.length - 1, emenda, dirFicha, dirCanal: pacote.dir, canal, ficha, area });
   const imagens = [];   // imagem de cada cena (a cópia do quadro 0 reaproveita a da 1ª cena)
   linha.cenas.forEach((lc, i) => {
     const id = 'c' + (i + 1) + '-' + lc.cena.id.replace(/[^\w]/g, '');
@@ -410,9 +463,11 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
   // legenda: cenas de texto já mostram a frase inteira, então ficam sem legenda
   const modo = (canal.legenda || {})[formato] || 'linha';
   const palavras = [];
-  linha.cenas.forEach((lc, i) => { if (lc.cena.tipo !== 'texto' && lc.cena.legenda !== false) palavrasEscritas(lc).forEach(p => palavras.push({ ...p, cena: i })); });
+  linha.cenas.forEach((lc, i) => { if (String(lc.cena.fala || '').trim() && lc.cena.tipo !== 'texto' && lc.cena.legenda !== false) palavrasEscritas(lc).forEach(p => palavras.push({ ...p, cena: i })); });
   const leg = htmlLegenda(trechosDeLegenda(palavras, modo), modo, est, vertical);
   const T = linha.total;
+  // camada do canal por cima do vídeo inteiro (opcional)
+  const sobre = pacote.sobre ? pacote.sobre({ ficha, linha, canal, est, L: F.L, A: F.A, vertical, formato, T }) : { html: '', js: '' };
   // fim emendado no começo: cópia congelada da 1ª cena (linha do tempo própria, parada em 0, fora da principal)
   let loopHtml = '', loopJs = '';
   if (emenda) {
@@ -424,7 +479,11 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
   }
   // tela final: quanto a última cena segura depois da última palavra
   const ult = linha.cenas[linha.cenas.length - 1];
-  const telaFinal = ult.ini + ult.dur - ult.fala.fim;
+  // (última cena muda: conta desde a última fala do vídeo. No 16:9, o encerramento mudo é de propósito: é onde o YouTube
+  // põe os quadros de fim de vídeo, que pedem de 5 a 20 s; então só o formato em loop recebe o aviso)
+  const muda = !String(ult.cena.fala || '').trim();
+  const ultFala = linha.cenas.filter(lc => String(lc.cena.fala || '').trim()).pop();
+  const telaFinal = !ultFala || (muda && !emenda) ? 0 : ult.ini + ult.dur - ultFala.fala.fim;
   if (telaFinal > TELA_FINAL_MAX + 1e-6 && !avisados.has('tela-final')) {
     avisados.add('tela-final');
     log(`⚠️  tela final de ${telaFinal.toFixed(1)} s depois da última palavra (máximo ${TELA_FINAL_MAX} s): o vídeo arrasta no fim e o loop do 9:16 demora. Reduza min_segundos da cena ${ult.cena.id}.`);
@@ -433,26 +492,28 @@ function montarProjeto(ficha, pacote, linha, formato, pasta, dirFicha) {
   const ch = canal.chamada && canal.chamada.texto && (!canal.chamada.formatos || canal.chamada.formatos.includes(formato)) ? canal.chamada : null;
   let chamadaHtml = '', chamadaJs = '';
   if (ch) {
-    const S = AREA_SEGURA['9:16'];
+    const S = area;
     const t0 = Math.max(ult.ini + 0.5, T - (Number(ch.segundos) || 3));
     chamadaHtml = `<div class="chamada" id="chamada" style="${vertical ? `top:${S.y0 + 16}px;left:${S.x0}px;right:${F.L - S.x1}px` : 'bottom:140px;left:0;right:0'}"><span>${esc(ch.texto)}</span></div>\n`;
     chamadaJs = `tl.fromTo('#chamada',{autoAlpha:0,y:16},{autoAlpha:1,y:0,duration:0.5,ease:'power2.out'},${f2(t0)});\n`;
   }
   const fontes = [...new Set([est.fonte_titulo, est.fonte_texto].filter(Boolean))].map(n => 'family=' + n.replace(/ /g, '+') + ':wght@500;600;700;800;900').join('&');
+  // fontes_extra (opcional no canal.yml): pedidos prontos do Google Fonts, ex. "Playfair+Display:ital,wght@1,500" (itálico de verdade)
+  const fontesPedido = [fontes].concat((est.fontes_extra || []).map(f => 'family=' + f)).join('&');
   const html = `<!doctype html>
 <html lang="pt-BR" data-resolution="${F.res}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=${F.L}, height=${F.A}" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fontes}&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fontesPedido}&display=swap">
 <script src="${GSAP}"></script>
-<style>${css(est, F, vertical)}
+<style>${css(est, F, vertical, area)}
 ${pacote.css(est, F, vertical)}</style>
 </head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="${f2(T)}" data-width="${F.L}" data-height="${F.A}">
 <audio id="audio" src="assets/audio.m4a" data-start="0" data-duration="${f2(T)}" data-track-index="1"></audio>
-${cenasHtml}${leg.html}${chamadaHtml}${loopHtml}
+${cenasHtml}${leg.html}${sobre.html}${chamadaHtml}${loopHtml}
 ${efeitos.vinheta ? '<div class="vinheta"></div>' : ''}${efeitos.grao ? '<div class="grao" id="grao"></div>' : ''}
 </div>
 <script>
@@ -460,6 +521,8 @@ const tl = gsap.timeline({ paused: true });
 ${js}
 // legenda
 ${leg.js}
+// camada do canal
+${sobre.js}
 // chamada e fim emendado no começo
 ${chamadaJs}${loopJs}
 // granulação de filme: o ruído pula de lugar 12 vezes por segundo
@@ -498,12 +561,14 @@ async function principal() {
   const saidaDir = path.join(RAIZ, 'saida', ficha.id);
   let conferenciaOk = true;
   fs.mkdirSync(saidaDir, { recursive: true });
+  // imagens não ficam no Git: o que faltar é baixado de novo pela origem anotada no acervo.json
+  await garantirAcervo(ficha, path.dirname(path.resolve(arqFicha)), pacote.dir, log);
 
-  log('narrando ' + ficha.cenas.length + ' cenas (' + (canal.voz || {}).nome + ')');
-  const vozes = narrar(ficha, canal, path.join(RAIZ, 'cache', 'voz'));
+  log('narrando ' + ficha.cenas.filter(c => String(c.fala || '').trim()).length + ' cenas (' + ((canal.voz || {}).motor || 'edge') + ')');
+  const vozes = await narrar(ficha, canal, path.join(RAIZ, 'cache', 'voz'));
   const linha = linhaDoTempo(ficha, vozes);
   log('duração total: ' + linha.total.toFixed(1) + ' s');
-  misturarAudio(linha, canal, path.join(saidaDir, 'audio.m4a'));
+  misturarAudio(linha, pacote, path.join(saidaDir, 'audio.m4a'));
   for (const fmt of formatos) {
     const nome = fmt.replace(':', 'x');
     const pasta = path.join(saidaDir, nome);

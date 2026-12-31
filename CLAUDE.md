@@ -34,7 +34,13 @@ definida em `motor/cenas.js` → `AREA_SEGURA`; nenhum trecho parado por 5 s ou 
 quadro não são pretos; no 9:16 o último quadro é igual ao primeiro, para o loop não ter corte seco; volume em −14 LUFS ±1 e pico até
 −1 dBTP, medidos com `ebur128`), e salva a capa
 em `saida/<id>/<id>-<formato>-quadro0.png`. Testes: `npm test`. Antes de publicar: `docs/checklist-publicacao.md`.
-Precisa de Node 22+ e Python com `edge-tts` (voz do protótipo, só uso interno).
+Imagens do acervo não ficam no Git: antes de montar, o motor baixa o que faltar pela origem do `acervo.json`
+(`motor/acervo.js`; sozinho: `node motor/acervo.js --canal historia`).
+Kit visual do Arquivo Vivo sem voz: `node motor/producao.js canais/historia/pilotos/kit-teste.json --sem-render`.
+Precisa de Node 22+, FFmpeg e Python com `pip install -r requirements.txt` (faster-whisper e edge-tts).
+Voz: com a chave `GEMINI_API_KEY` no ambiente, narra com o Gemini TTS (`motor/voz.js`) e descobre o horário de cada
+palavra com o faster-whisper (`motor/alinhar.py`; o modelo de ~460 MB é baixado na primeira vez). Sem a chave, usa
+a voz de teste do Edge, que não pode ir para publicação.
 
 ## Vídeos animados (`animacao/`, 24/12/2026)
 Bonecos 2D em cenário 3D, por código (motor "Histórias em código", C++), com narração automática (Gemini ou Kokoro). Leia `animacao/README.md`.

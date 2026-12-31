@@ -10,6 +10,8 @@
 //   c.img      (só foto) { src, w, h } da imagem já copiada para o projeto
 //   c.primeira true na 1ª cena do vídeo: ela começa ACESA (o quadro 0 vira a capa; nunca preto)
 //   c.ultima   true na última cena · c.emenda  true se o formato emenda o fim no começo (loop do 9:16)
+//   c.area     área segura do vertical para o conteúdo (pode começar mais abaixo se o canal reservar uma faixa no alto)
+//   c.ficha    a ficha inteira (ex.: o número do documento)
 const { desenharMapa } = require('./mapa');
 
 // Área segura do vertical (9:16, tela 1080×1920): o que fica fora dela pode ser coberto pela interface das redes
@@ -149,7 +151,7 @@ function linha_do_tempo(c) {
   const base = i => c.fala.ini + 0.2 + (Math.max(1, c.fala.fim - c.fala.ini - 1.2)) * i / Math.max(1, n - 1);
   const tempos = []; evs.forEach((e, i) => tempos.push(Math.max(i ? tempos[i - 1] + 0.5 : c.ini + 0.4, momento(c, e.quando, base(i)))));
   if (c.primeira && n) tempos[0] = c.ini;   // abertura do vídeo: o 1º evento já está na tela no quadro 0
-  const S = AREA_SEGURA['9:16'];
+  const S = c.area || AREA_SEGURA['9:16'];
   const ini = v ? S.y0 + 50 : 170, fim = v ? S.miolo - 50 : c.L - 170;   // trilho: vertical (de cima para baixo) ou horizontal
   const pos = i => n < 2 ? (ini + fim) / 2 : ini + (fim - ini) * i / (n - 1);
   const frac = i => n < 2 ? 1 : i / (n - 1);
@@ -187,7 +189,7 @@ function linha_do_tempo(c) {
 
 // Pintura inteira com moldura + nome ao lado (horizontal) ou embaixo (vertical)
 function fotoInteira(c, d, src, w, h) {
-  const v = c.vertical, id = c.id, S = AREA_SEGURA['9:16'];
+  const v = c.vertical, id = c.id, S = c.area || AREA_SEGURA['9:16'];
   // no vertical, quadro + nome + cargo + crédito cabem entre o topo da área segura e a faixa da legenda
   const yQ = v ? S.y0 + 12 : 0;
   const altTexto = 50 + (d.legenda ? 95 : 0) + (d.subtitulo ? 65 : 0) + (d.credito ? 60 : 0);
@@ -241,11 +243,16 @@ function foto(c) {
   const centroY = Math.max(-sobraY, Math.min(sobraY, (0.5 - fy) * H * 0.8));
   de.y = centroY; para.y = centroY;                          // o ponto de interesse (rosto, cena) fica na tela
   de.rotationY = -3; para.rotationY = 3;
-  const S = AREA_SEGURA['9:16'];
+  const S = c.area || AREA_SEGURA['9:16'];
+  // canal com plaquinha no alto do vertical: o crédito desce para junto da legenda (no alto ele cairia em cima do rosto)
+  const juntos = v && S.y0 > AREA_SEGURA['9:16'].y0;
+  const pe = `<div style="position:absolute;bottom:${c.A - S.miolo + 10}px;left:${S.x0}px;max-width:${S.x1 - S.x0}px;display:flex;flex-direction:column;align-items:flex-start;gap:10px">
+      ${d.credito ? `<div class="credito" style="position:static;max-width:100%;text-align:left">${esc(d.credito)}</div>` : ''}
+      ${d.legenda ? `<div class="foto-leg" id="${id}-lg" style="position:static;max-width:100%;font-size:44px">${esc(d.legenda)}</div>` : ''}</div>`;
   const html = `<div class="foto-palco"><div class="foto" id="${id}-f" style="width:${W.toFixed(0)}px;height:${H.toFixed(0)}px;left:${((c.L - W) / 2).toFixed(0)}px;top:${((c.A - H) / 2).toFixed(0)}px;background-image:url('${src}');transform-origin:${(fx * 100).toFixed(0)}% ${(fy * 100).toFixed(0)}%"></div></div>
     <div class="vinheta-foto"></div>
-    ${d.legenda ? `<div class="foto-leg" id="${id}-lg" style="font-size:${v ? 44 : 40}px;${v ? `bottom:${c.A - S.miolo + 10}px;left:${S.x0}px;max-width:${S.x1 - S.x0}px` : 'top:90px'}">${esc(d.legenda)}</div>` : ''}
-    ${d.credito ? `<div class="credito" style="${v ? `top:${S.y0 + 8}px;right:${c.L - S.x1}px;max-width:${S.x1 - S.x0}px` : 'top:40px;right:50px'}">${esc(d.credito)}</div>` : ''}`;
+    ${juntos ? pe : ''}${d.legenda && !juntos ? `<div class="foto-leg" id="${id}-lg" style="font-size:${v ? 44 : 40}px;${v ? `bottom:${c.A - S.miolo + 10}px;left:${S.x0}px;max-width:${S.x1 - S.x0}px` : 'top:90px'}">${esc(d.legenda)}</div>` : ''}
+    ${d.credito && !juntos ? `<div class="credito" style="${v ? `top:${S.y0 + 8}px;right:${c.L - S.x1}px;max-width:${S.x1 - S.x0}px` : 'top:40px;right:50px'}">${esc(d.credito)}</div>` : ''}`;
   let js = entradaSaida(c);
   js += `tl.fromTo('#${id}-f',${JSON.stringify(de)},${JSON.stringify(Object.assign(para, { duration: +f2(c.dur), ease: 'sine.inOut' }))},${f2(c.ini)});\n`;
   if (d.legenda) js += `tl.fromTo('#${id}-lg',{opacity:0,x:-30},{opacity:1,x:0,duration:0.6,ease:'power2.out'},${f2(c.ini + 0.6)});\n`;
@@ -254,7 +261,7 @@ function foto(c) {
 
 // ================================================================== MAPA (rota desenhada no tempo da fala)
 function mapa(c) {
-  const d = c.cena.dados || {}, v = c.vertical, id = c.id, e = c.est, S = AREA_SEGURA['9:16'];
+  const d = c.cena.dados || {}, v = c.vertical, id = c.id, e = c.est, S = c.area || AREA_SEGURA['9:16'];
   const m = desenharMapa({ L: c.L, A: c.A, pontos: d.pontos || [], rota: d.rota || [],
     area: v ? [[S.x0 + 60, S.y0 + 110], [S.x1 - 80, S.miolo - 60]] : [[200, 110], [c.L - 200, c.A - 170]] });
   const limiteDireito = S.x1 - 70;   // 9:16: nome que passaria daqui vai para o lado esquerdo do ponto (folga para o zoom)
