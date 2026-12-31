@@ -3,3 +3,4 @@ saida/
 cache/
 canais/*/acervo/*.png
 canais/*/acervo/*.jpg
+__pycache__/

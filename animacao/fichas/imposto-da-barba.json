@@ -1,0 +1,90 @@
+{
+  "id": "imposto-da-barba",
+  "formato": "imposto-da-barba",
+  "titulo": "O imposto da barba",
+  "quadros": 1108,
+  "voz": {
+    "kokoro": "pm_alex",
+    "gemini": "Charon",
+    "estilo": "Narre em português do Brasil, com voz séria e ironia seca, como quem conta um absurdo com naturalidade. Faça uma pausa clara entre os parágrafos."
+  },
+  "frases": [
+    {
+      "ini": 0,
+      "fim": 90,
+      "fala": "Este homem só pode usar barba com recibo.",
+      "legenda": "Este|homem|só pode|usar barba|com recibo."
+    },
+    {
+      "ini": 90,
+      "fim": 169,
+      "fala": "Rússia, mil seiscentos e noventa e oito.",
+      "legenda": "Rússia,|1698."
+    },
+    {
+      "ini": 169,
+      "fim": 328,
+      "fala": "O czar volta da Europa e raspa a barba dos convidados na própria festa.",
+      "legenda": "O czar volta|da Europa|e raspa|a barba|dos convidados|na própria|festa."
+    },
+    {
+      "ini": 328,
+      "fim": 430,
+      "fala": "Só que muita gente achava que Deus exigia barba.",
+      "legenda": "Só que|muita gente|achava|que Deus|exigia barba."
+    },
+    {
+      "ini": 430,
+      "fim": 486,
+      "fala": "Então ele criou um imposto.",
+      "legenda": "Então ele|criou|um imposto."
+    },
+    {
+      "ini": 486,
+      "fim": 577,
+      "fala": "Quem pagava andava com uma ficha: dinheiro recebido.",
+      "legenda": "Quem pagava|andava com|uma ficha:|\"dinheiro|recebido\"."
+    },
+    {
+      "ini": 577,
+      "fim": 690,
+      "fala": "Quem não pagava, a polícia raspava no meio da rua.",
+      "legenda": "Quem não|pagava,|a polícia|raspava|no meio|da rua."
+    },
+    {
+      "ini": 690,
+      "fim": 758,
+      "fala": "Camponês pagava pra entrar na cidade.",
+      "legenda": "Camponês|pagava|pra entrar|na cidade."
+    },
+    {
+      "ini": 758,
+      "fim": 882,
+      "fala": "Teve carpinteiro que guardou a barba raspada pra levar no caixão.",
+      "legenda": "Teve|carpinteiro|que guardou|a barba raspada|pra levar|no caixão."
+    },
+    {
+      "ini": 882,
+      "fim": 995,
+      "fala": "O czar morreu em mil setecentos e vinte e cinco.",
+      "legenda": "O czar|morreu|em 1725."
+    },
+    {
+      "ini": 995,
+      "fim": 1108,
+      "fala": "O imposto, só em mil setecentos e setenta e dois.",
+      "legenda": "O imposto,|só em|1772."
+    }
+  ],
+  "fontes": [
+    "https://en.wikipedia.org/wiki/Beard_tax",
+    "https://www.smithsonianmag.com/smart-news/why-tsar-peter-great-established-beard-tax-180964693/",
+    "https://daily.jstor.org/peter-the-greats-beard-tax/",
+    "https://coinsweekly.com/peter-the-great-as-his-nations-barber/",
+    "https://erenow.org/modern/peterthegreat/18.php"
+  ],
+  "conferir_antes_de_publicar": [
+    "As fontes foram lidas só por trechos de busca (24/12/2026): abrir as páginas.",
+    "Algumas fontes datam o decreto de 1705; a maioria, de 1698."
+  ]
+}

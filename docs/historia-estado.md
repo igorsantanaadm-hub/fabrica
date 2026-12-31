@@ -13,13 +13,17 @@ A pasta do canal continua `canais/historia/` (para não quebrar caminhos); o nom
 6. Retrato em pé no 16:9 aparece inteiro, com moldura e nome ao lado; pintura deitada no 9:16 vira panorâmica.
 7. Formato do piloto **"1808" aprovado pelo Igor** ("gostei do formato e da maneira que foi montado").
 8. Regra do revisor: **data ou número na tela tem de bater com a fala** (ou vir explicado).
+   Já está no motor (`motor/revisor.js`, 18/12/2026): barra a ficha antes de narrar e pega o 1807/1808 dos dois pilotos.
+   Para montar os pilotos até a correção: `--revisor-aviso`.
 9. **Nome: Arquivo Vivo** (11/12). Frase: "Um documento da história do Brasil por dia."
 10. **Kit visual (11/12):** direção A "arquivo nobre" (fundo escuro, pergaminho, dourado, vermelho-lacre, Playfair Display +
     Inter) com o **logo 3 "etiqueta de acervo"** (moldura dupla dourada, "ACERVO · Nº 001", "ARQUIVO" / "Vivo", lacre "AV").
     Cada vídeo é um **documento numerado** (Nº 001, 002…: campo `documento` da ficha). As peças:
-    - vinheta de 2,5 s (só nos longos): moldura se desenha, nome entra, lacre bate com um **"toc" de carimbo** (som da marca);
+    - vinheta de 2,5 s (só nos longos): moldura se desenha, nome entra, lacre bate com um **"toc" de carimbo** (som da marca).
+      Quando ela é a 1ª cena, a moldura de fora e "ARQUIVO" já estão no quadro 0 (31/12: a capa não pode ser preta);
     - encerramento: "Segue o Arquivo Vivo" (no 16:9 com espaço para os quadros de fim de vídeo do YouTube);
-    - Shorts: plaquinha "AV · DOCUMENTO Nº 001" no alto e legenda karaokê;
+    - Shorts: plaquinha "AV · DOCUMENTO Nº 001" no alto e legenda karaokê. Desde 31/12 ela fica dentro da área segura e as
+      cenas começam 70 px abaixo dela;
     - miniatura: ano grande em dourado + frase de até 6 palavras + rosto ou documento à direita + placa "AV · nº";
     - foto de perfil: a placa "AV" em miniatura; banner com anos ao fundo e o logo na área segura.
     Desenhos de referência: página "Arquivo Vivo — três direções de kit visual" (artifact privado do Igor no claude.ai).
@@ -28,6 +32,8 @@ A pasta do canal continua `canais/historia/` (para não quebrar caminhos); o nom
     vem do **faster-whisper** (`motor/alinhar.py`, licença MIT, grátis, roda no processador; decisão do Igor 11/12).
 12. **Render: na Oracle** (11/12), com o repositório **privado** e um "runner" do GitHub instalado na máquina da Oracle
     (não gasta os 2.000 minutos grátis do Actions). Plano B: repositório público + Actions grátis.
+    ⚠️ **Rever (31/12):** desde 25/12 os robôs baixam `robos/` daqui; fechar o repositório sem dar a eles uma chave de
+    leitura faz todos pararem. → **decisão do Igor**
 13. **Imagens do acervo: opção A** (11/12). Não vão para o Git; o motor baixa de novo o que faltar pela origem do
     `acervo.json` (`motor/acervo.js`, hoje só Wikimedia Commons).
 14. **Ritmo (ideia inicial, 11/12): 1 Short por dia + 1 vídeo longo por semana**, um alimentando o outro: o longo da semana
@@ -52,6 +58,10 @@ A pasta do canal continua `canais/historia/` (para não quebrar caminhos); o nom
 - Piloto `canais/historia/pilotos/1808-piloto.json` (92 s, 10 cenas), renderizado nos dois formatos em `saida/H-1808-piloto/`
   (feito antes do kit: ainda sem vinheta, encerramento e número de documento).
 - 5 pinturas de domínio público registradas no acervo.
+- **31/12/2026:** este ramo foi conciliado com as proteções de 18/12 (quadro 0, fim, movimento, área segura, volume, revisor).
+  Testes em `motor/testes/arquivo-vivo.test.js`. O piloto 1808 com o kit foi montado com a voz de teste e passou na
+  conferência do projeto; o render completo dele, com a voz do Gemini, ainda não foi feito.
+- No Short, o encerramento mudo deixa o fim longo (o motor avisa): usar 1,5 s ou menos, ou nenhum. Os 8 s são para o 16:9.
 
 ## Falta (próximos passos, em ordem)
 1. **Testar o Gemini de verdade** (precisa da chave GEMINI_API_KEY, que não fica no código) e **escolher a voz**:

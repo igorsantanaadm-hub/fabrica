@@ -1,0 +1,73 @@
+{
+  "id": "quanto-custa-celular-senado",
+  "formato": "quanto-custa",
+  "titulo": "Quanto custa a conta de celular do Senado?",
+  "quadros": 580,
+  "voz": {
+    "kokoro": "pm_alex",
+    "gemini": "Charon",
+    "estilo": "Narre em português do Brasil, em ritmo de vídeo curto, com voz séria e ironia seca. Faça uma pausa clara entre os parágrafos."
+  },
+  "dados": {
+    "objeto": "celular",
+    "rotulo_objeto": "CONTA",
+    "valor": 4957905,
+    "total": 425,
+    "rotulo_total": "APARELHOS",
+    "linha_total": "+ LINHA + INTERNET · 4 ANOS",
+    "destaque": 95,
+    "rotulo_destaque": "IPHONE 18 PRO",
+    "linha_destaque": "EMPRESTADOS PELA OPERADORA",
+    "salario_minimo": 1621
+  },
+  "frases": [
+    {
+      "ini": 0,
+      "fim": 90,
+      "fala": "Quanto custa a conta de celular do Senado?",
+      "legenda": "Quanto custa|a conta|de celular|do Senado?"
+    },
+    {
+      "ini": 90,
+      "fim": 185,
+      "fala": "A proposta vencedora: quase cinco milhões de reais.",
+      "legenda": "A proposta|vencedora:|quase|cinco milhões|de reais."
+    },
+    {
+      "ini": 185,
+      "fim": 340,
+      "fala": "São quatro anos de linha, internet e quatrocentos e vinte e cinco aparelhos emprestados.",
+      "legenda": "São quatro anos|de linha,|internet|e 425|aparelhos|emprestados."
+    },
+    {
+      "ini": 340,
+      "fim": 415,
+      "fala": "Noventa e cinco são iPhone dezoito Pro.",
+      "legenda": "Noventa e cinco|são iPhone|18 Pro."
+    },
+    {
+      "ini": 415,
+      "fim": 495,
+      "fala": "Dá uns três mil salários mínimos.",
+      "legenda": "Dá uns|três mil|salários|mínimos."
+    },
+    {
+      "ini": 495,
+      "fim": 580,
+      "fala": "E o seu celular, quem paga?",
+      "legenda": "E o seu|celular,|quem paga?"
+    }
+  ],
+  "fontes": [
+    "https://www.metropoles.com/brasil/senado-conclui-pregao-de-iphones-para-parlamentares-por-r-49-milhoes",
+    "https://acritica.net/politica/claro-vence-pregao-senado-iphones-425-celulares/",
+    "https://canaltech.com.br/telecom/claro-vence-pregao-de-r-496-mi-para-fornecer-95-iphones-18-pro-ao-senado/",
+    "https://www.ocafezinho.com/2026-11-11/senado-abre-pregao-de-r-6-milhoes-para-alugar-425-celulares",
+    "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12797.htm"
+  ],
+  "conferir_antes_de_publicar": [
+    "O contrato foi homologado e assinado? A cobertura encontrada é de novembro de 2026.",
+    "O valor inclui linhas, internet, roaming e modems por 4 anos: não dizer que os iPhones custaram 5 milhões.",
+    "As fontes foram lidas só por trechos de busca (24/12/2026): abrir as páginas."
+  ]
+}

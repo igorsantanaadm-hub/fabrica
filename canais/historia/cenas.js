@@ -5,7 +5,9 @@
 //   - sobre:        a plaquinha "AV · DOCUMENTO Nº 001" no alto dos Shorts (9:16), durante o vídeo todo
 // Cada vídeo é um "documento" numerado do acervo: o número vem do campo "documento" da ficha (ex.: 1 → Nº 001).
 // Cada função recebe a cena com horário (c) e devolve { html, js }, como as cenas do motor.
-const { esc, f2 } = require('../../motor/cenas');
+const { esc, f2, AREA_SEGURA } = require('../../motor/cenas');
+const S = AREA_SEGURA['9:16'];   // no vertical, todo texto fica aqui dentro (fora dela a rede cobre com botões)
+const FAIXA_PLACA = 70;          // altura reservada no alto do Short para a plaquinha
 
 const numero = ficha => String(Number((ficha || {}).documento) || 0).padStart(3, '0');
 const temNumero = ficha => Number((ficha || {}).documento) > 0;
@@ -35,14 +37,15 @@ function etiqueta(id, escala, rotuloTopo) {
 }
 
 // animação de entrada do logo, a partir do instante t (a vinheta usa a versão inteira; o encerramento, a rápida)
-function animarEtiqueta(id, t, rapida) {
+// acesa: o vídeo começa por ela; a moldura e "ARQUIVO" já estão no quadro 0 (a capa nunca é preta) e o resto se anima
+function animarEtiqueta(id, t, rapida, acesa) {
   const k = rapida ? 0.5 : 1;   // a versão rápida faz tudo na metade do tempo
   let js = '';
-  js += `tl.fromTo('#${id}-r1',{strokeDashoffset:1},{strokeDashoffset:0,duration:${f2(0.8 * k)},ease:'power2.inOut'},${f2(t + 0.05)});\n`;
+  if (!acesa) js += `tl.fromTo('#${id}-r1',{strokeDashoffset:1},{strokeDashoffset:0,duration:${f2(0.8 * k)},ease:'power2.inOut'},${f2(t + 0.05)});\n`;
   js += `tl.fromTo('#${id}-r2',{strokeDashoffset:1},{strokeDashoffset:0,duration:${f2(0.7 * k)},ease:'power2.inOut'},${f2(t + 0.25 * k)});\n`;
   for (let i = 0; i < 4; i++) js += `tl.fromTo('#${id}-k${i}',{scale:0},{scale:1,duration:0.25,ease:'back.out(3)'},${f2(t + (0.7 + i * 0.05) * k)});\n`;
   js += `tl.fromTo('#${id}-num',{opacity:0,letterSpacing:'12px'},{opacity:1,letterSpacing:'4px',duration:${f2(0.6 * k)},ease:'power2.out'},${f2(t + 0.3 * k)});\n`;
-  for (let i = 0; i < 7; i++) js += `tl.fromTo('#${id}-l${i}',{opacity:0,y:30},{opacity:1,y:0,duration:0.35,ease:'power3.out'},${f2(t + (0.8 + i * 0.07) * k)});\n`;
+  if (!acesa) for (let i = 0; i < 7; i++) js += `tl.fromTo('#${id}-l${i}',{opacity:0,y:30},{opacity:1,y:0,duration:0.35,ease:'power3.out'},${f2(t + (0.8 + i * 0.07) * k)});\n`;
   // "Vivo" aparece da esquerda para a direita, como tinta se espalhando
   js += `tl.fromTo('#${id}-vivo',{clipPath:'inset(0% 100% 0% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:${f2(0.6 * k)},ease:'power1.inOut'},${f2(t + 1.1 * k)});\n`;
   // o lacre cai e bate (com um tremor no logo inteiro, num tween só com keyframes)
@@ -59,11 +62,12 @@ const SOM_TOC = 'aevalsrc=0.9*sin(2*PI*85*t)*exp(-30*t)+0.35*sin(2*PI*170*t)*exp
 // ================================================================== ABERTURA (vinheta de 2,5 s, só nos vídeos longos)
 function abertura(c) {
   const id = c.id, v = c.vertical;
-  const escala = v ? 2.0 : 2.1;
+  const escala = v ? 1.6 : 2.1;
   const html = `<div class="av-fundo"></div><div class="av-centro">${etiqueta(id, escala, 'ACERVO · Nº ' + numero(c.ficha))}</div>`;
-  let js = `tl.fromTo('#${id}',{opacity:0},{opacity:1,duration:0.2,ease:'none'},${f2(c.ini)});\n`
+  let js = (c.primeira ? `tl.set('#${id}',{opacity:1},${f2(c.ini)});\n`
+    : `tl.fromTo('#${id}',{opacity:0},{opacity:1,duration:0.2,ease:'none'},${f2(c.ini)});\n`)
     + `tl.to('#${id}',{opacity:0,duration:0.35,ease:'power1.in'},${f2(c.ini + c.dur - 0.35)});\n`;
-  js += animarEtiqueta(id, c.ini, false).js;
+  js += animarEtiqueta(id, c.ini, false, c.primeira).js;
   js += `tl.fromTo('#${id}-etq',{scale:${escala}},{scale:${(escala * 1.03).toFixed(3)},duration:${f2(c.dur)},ease:'none'},${f2(c.ini)});\n`;
   return { html, js };
 }
@@ -94,15 +98,16 @@ function encerramento(c) {
       <div class="av-fim-cred" id="${id}-cr" style="left:120px;bottom:60px">Créditos das imagens e fontes: na descrição</div>`;
   } else {
     html = `<div class="av-fundo"></div>
-      <div class="av-centro" style="padding-bottom:200px">
-        <div class="av-fim-topo" id="${id}-t0" style="margin-bottom:60px">${esc(topo)}</div>
-        ${etiqueta(id, 1.8, 'ACERVO · Nº ' + n)}
-        <div class="av-fim-tit" id="${id}-t1" style="margin-top:70px">Segue o Arquivo Vivo</div>
-        <div class="av-fim-sub" id="${id}-t2" style="max-width:860px">${esc(chamada)}</div>
+      <div class="av-centro">
+        <div class="av-fim-topo" id="${id}-t0" style="margin-bottom:50px">${esc(topo)}</div>
+        ${etiqueta(id, 1.6, 'ACERVO · Nº ' + n)}
+        <div class="av-fim-tit" id="${id}-t1" style="margin-top:60px">Segue o Arquivo Vivo</div>
+        <div class="av-fim-sub" id="${id}-t2" style="max-width:760px">${esc(chamada)}</div>
       </div>`;
   }
   js = `tl.fromTo('#${id}',{opacity:0},{opacity:1,duration:0.45,ease:'power1.out'},${f2(ini)});\n`
-    + `tl.to('#${id}',{opacity:0,duration:0.6,ease:'power1.in'},${f2(ini + c.dur - 0.6)});\n`;
+    // no fim do vídeo não escurece: o último quadro não pode ser preto (e no 9:16 ele emenda na abertura)
+    + (c.ultima ? '' : `tl.to('#${id}',{opacity:0,duration:0.6,ease:'power1.in'},${f2(ini + c.dur - 0.6)});\n`);
   ['t0', 't1', 't2'].forEach((k, i) => { js += `tl.fromTo('#${id}-${k}',{opacity:0,y:24},{opacity:1,y:0,duration:0.6,ease:'power3.out'},${f2(ini + 0.3 + i * 0.25)});\n`; });
   js += animarEtiqueta(id, ini + 0.4, true).js;
   if (!v) {
@@ -115,7 +120,8 @@ function encerramento(c) {
 encerramento.sons = () => [{ em: 1.45, fonte: SOM_TOC, volume: 1.1 }];
 
 // ================================================================== CAMADA "SOBRE" (só nos Shorts)
-// Plaquinha "AV · DOCUMENTO Nº 001" no alto, do começo do conteúdo até o encerramento: liga o Short ao vídeo longo.
+// Plaquinha "AV · DOCUMENTO Nº 001" no alto da área segura (as cenas começam abaixo dela: faixaTopo), do começo do conteúdo até o encerramento: liga o Short ao vídeo longo.
+const faixaTopo = ficha => (temNumero(ficha) ? FAIXA_PLACA : 0);
 function sobre(ctx) {
   if (!ctx.vertical || !temNumero(ctx.ficha)) return { html: '', js: '' };
   const cenas = ctx.linha.cenas;
@@ -135,7 +141,7 @@ function css(est, F, vertical) {
   const tit = `'${est.fonte_titulo}', Georgia, serif`, txt = `'${est.fonte_texto}', Arial, sans-serif`;
   return `
 .av-fundo{position:absolute;inset:-10%;background:radial-gradient(ellipse at 50% 45%, rgba(212,175,55,.10), transparent 60%),${est.fundo}}
-.av-centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.av-centro{position:absolute;${vertical ? `top:${S.y0}px;bottom:${F.A - S.y1}px;left:${S.x0}px;right:${F.L - S.x1}px` : 'inset:0'};display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .av-etq-caixa{position:relative;flex-shrink:0}
 .av-etq{position:absolute;left:0;top:0;width:440px;height:210px;transform-origin:0 0}
 .av-moldura{position:absolute;left:0;top:0;overflow:visible}
@@ -148,15 +154,14 @@ function css(est, F, vertical) {
 .av-vivo{font-family:${tit};font-style:italic;font-size:64px;font-weight:500;color:#F3E9D2;line-height:1}
 .av-lacre{position:absolute;right:-26px;bottom:-26px;width:64px;height:64px;border-radius:50%;background:${est.lacre};box-shadow:inset 0 0 0 5px #8E2C1D,0 6px 14px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-family:${tit};font-style:italic;font-weight:700;font-size:22px;color:#F3E9D2;transform:rotate(-8deg)}
 .av-fim-txt{position:absolute;display:flex;flex-direction:column;gap:14px}
-.av-fim-topo{font-family:${txt};font-size:${vertical ? 34 : 26}px;letter-spacing:6px;color:${est.pergaminho};opacity:.75}
-.av-fim-tit{font-family:${tit};font-size:${vertical ? 84 : 78}px;font-weight:700;color:#F3E9D2;line-height:1.1}
+.av-fim-topo{font-family:${txt};font-size:${vertical ? 32 : 26}px;letter-spacing:${vertical ? 4 : 6}px;color:${est.pergaminho};opacity:.75}
+.av-fim-tit{font-family:${tit};font-size:${vertical ? 72 : 78}px;font-weight:700;color:#F3E9D2;line-height:1.1}
 .av-fim-sub{font-family:${txt};font-size:${vertical ? 44 : 34}px;color:${est.pergaminho};margin-top:${vertical ? 24 : 0}px;line-height:1.3}
 .av-fim-cred{position:absolute;font-family:${txt};font-size:22px;color:${est.pergaminho};opacity:.7}
 .av-slot{position:absolute;border:2px solid ${est.ouro};opacity:.5}
 .av-slot.redondo{border-radius:50%}
-.av-placa{position:absolute;left:60px;top:110px;z-index:25;font-family:${txt};font-weight:700;font-size:30px;letter-spacing:4px;color:${est.ouro};border:2px solid ${est.ouro};padding:8px 16px;background:rgba(18,15,11,.72);visibility:hidden}
+.av-placa{position:absolute;left:${S.x0}px;top:${S.y0}px;z-index:25;font-family:${txt};font-weight:700;font-size:30px;letter-spacing:4px;color:${est.ouro};border:2px solid ${est.ouro};padding:8px 16px;background:rgba(18,15,11,.72);visibility:hidden}
 `;
-  void F;
 }
 
-module.exports = { TIPOS: { abertura, encerramento }, css, sobre };
+module.exports = { TIPOS: { abertura, encerramento }, css, sobre, faixaTopo };
