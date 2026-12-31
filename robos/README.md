@@ -12,6 +12,11 @@ Código que era copiado em cada robô (Giro 60, VARzeiro, E Você? e Sabia Não)
 | `cotas.js` | anota o uso das cotas grátis em `dados/cotas.json` do robô |
 | `aviso.js` | avisa no Telegram quando um passo do workflow falha |
 | `youtube.js` | lê os números dos vídeos direto do YouTube |
+| `voz.js` | narra com o Gemini (Kokoro de reserva) e corta o áudio nas pausas |
+| `video.js` | monta o MP4: telas, narração, trilha e volume |
+| `meta.js` | publica no Instagram e no Facebook |
+| `buffer.js` | agenda no TikTok (e no YouTube, de reserva) e guarda o vídeo num link público |
+| `youtube_envio.js` | sobe o vídeo direto no YouTube, com a trava do canal certo |
 | `estilos.js`, `estilos-desenho.js` | rodízio dos estilos visuais e o desenho |
 | `encena/`, `papel3d/` | cenas criadas da fala (bonecos, palco, peças 3D) e o mundo de papel |
 
@@ -19,6 +24,14 @@ Código que era copiado em cada robô (Giro 60, VARzeiro, E Você? e Sabia Não)
 - No `package.json` do robô: `"fabrica": "github:igorsantanaadm-hub/fabrica#<commit>"`. O `npm ci` de todo workflow já baixa.
 - `robo/cotas.js`, `robo/estilos.js` etc. continuam existindo no robô, mas só com uma ligação para cá.
 - O que é de cada canal (`comum.js`, `seguidores.js`, `config.yml`) fica no robô, que entrega à peça quando precisa.
+
+## Fase 2: voz, montagem e publicação (31/12/2026)
+As cinco últimas peças saíram do Giro 60, sem mudar a lógica. **Só o Giro 60 usa por enquanto** (teste de 3 dias: 31/12 a 02/01).
+O que é do canal (nome, segredos, categoria, estilo da voz, legenda) vem na ligação do robô: veja `robo/{voz,video,meta,buffer,youtube_envio}.js` dele.
+Antes de ligar os outros, trazer para cá o que só eles têm:
+- **VARzeiro:** nada além dos valores do canal.
+- **E Você?:** duas vozes no debate, voz acelerada, corte de silêncio e o formato dos modelos novos do Gemini (`voz`); folga de duração (`video`); nome da conta com ou sem @ (`buffer`).
+- **Sabia Não:** quadros contados e montagem animada (`video`); Instagram pelo link do Facebook (`meta`); campos a mais do YouTube (`buffer`).
 
 ## Como mudar uma peça
 1. Mude aqui, rode `npm test` e junte na `main`. **Nenhum robô muda ainda**: cada um está preso a um commit.
