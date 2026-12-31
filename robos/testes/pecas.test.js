@@ -39,3 +39,20 @@ test('o robô baixa só as peças: nada do motor novo vira dependência dele', (
   assert.ok(!p.dependencies, 'dependência nova da fábrica vai em devDependencies (senão os robôs passam a instalar também)');
   assert.ok(!['prepare', 'prepack', 'build', 'install', 'preinstall', 'postinstall'].some(s => p.scripts[s]), 'sem script de instalação: o robô instala direto, sem montar nada');
 });
+
+test('bonecos: sobrancelha brava desce para o nariz e a triste sobe (estavam trocadas até 29/12/2026)', () => {
+  const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path'), janela = {};
+  const cor = { lerp() { return cor; }, getHexString: () => 'aaaaaa' };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'encena', 'bonecos.js'), 'utf8'), { window: janela, Math, Object, Array, THREE: { Color: function () { return cor; } } });
+  const boneco = { n: 0, tam: 1, pele: '#fff', cor: '#fff', calca: '#fff', corCabelo: '#000', cabelo: 'careca', roupa: 'camisa' };
+  // a sobrancelha é o traço que vai de -.06 a .06: guarda o giro que valia quando ela foi desenhada (esquerda, direita)
+  const giros = humor => {
+    const saida = []; let giro = 0;
+    const g = new Proxy({}, { set: () => true, get: (_, k) => k === 'save' ? () => { giro = 0; } : k === 'rotate' ? a => { giro = a; } : k === 'moveTo' ? (x, y) => { if (x === -.06 && y === 0) saida.push(giro); } : () => ({ addColorStop() {} }) });
+    janela.BONECOS.desenhar(g, boneco, {}, humor, 1, null); return saida;
+  };
+  // na tela o y cresce para baixo: giro positivo abaixa a ponta direita do traço, que no olho esquerdo é a de dentro
+  const [be, bd] = giros('bravo'), [te, td] = giros('triste');
+  assert.ok(be > 0 && bd < 0, 'bravo: ' + [be, bd]);
+  assert.ok(te < 0 && td > 0, 'triste: ' + [te, td]);
+});

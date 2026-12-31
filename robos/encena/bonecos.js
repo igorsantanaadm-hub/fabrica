@@ -98,11 +98,11 @@ window.BONECOS = (function () {
     if (longo && v.cabelo !== 'rabo') [-1, 1].forEach(l => { g.beginPath(); g.moveTo(l * (r + .01), cy + .02); g.quadraticCurveTo(l * (r + .035), cy + .14, l * (r + .005), cy + .27); traco(g, claro(v.corCabelo, .32), .02); });
     if (v.cabelo === 'topete') forma(g, v.corCabelo, g => { g.moveTo(-.2, cy - r + .06); g.quadraticCurveTo(-.05, cy - r - .22, .24, cy - r - .08); g.quadraticCurveTo(.26, cy - r + .02, .16, cy - r + .1); g.closePath(); });
     if (v.cabelo === 'coque') forma(g, v.corCabelo, O(0, cy - r - .08, .13, .12));
-    // rosto: olhos (piscam), sobrancelhas e boca
+    // rosto: olhos (piscam), sobrancelhas e boca. Bravo = ponta de dentro para BAIXO; triste = para cima (29/12/2026: estavam trocadas)
     if (!v.sem_rosto) {   // o "você" das histórias não tem rosto (26/12/2026)
     const pisca = ((t + v.n * 1.7) % 3.4) < .11 ? .1 : 1, ox = lim(P.olho, -1.4, 1.4) * .025, oy = (P.olhoY || 0) * .022;
     [-1, 1].forEach(l => { const x = l * .125; forma(g, '#fff', O(x, cy - .015, .068 * Math.min(1.1, H[4]), .08 * H[4] * pisca), .022); if (pisca === 1) { g.fillStyle = TRACO; g.beginPath(); g.arc(x + ox, cy - .012 + oy, .033, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + ox + .011, cy - .024 + oy, .011, 0, 7); g.fill(); }
-      g.save(); g.translate(x, cy - .135 - H[1]); g.rotate(l * H[0]); g.beginPath(); g.moveTo(-.06, 0); g.quadraticCurveTo(0, -.022, .06, 0); traco(g, v.corCabelo === '#e6e6ea' ? '#9a9aa5' : TRACO, .03); g.restore(); });
+      g.save(); g.translate(x, cy - .135 - H[1]); g.rotate(-l * H[0]); g.beginPath(); g.moveTo(-.06, 0); g.quadraticCurveTo(0, -.022, .06, 0); traco(g, v.corCabelo === '#e6e6ea' ? '#9a9aa5' : TRACO, .03); g.restore(); });
     if (v.oculos) { g.lineWidth = .024; [-1, 1].forEach(l => { g.beginPath(); g.arc(l * .125, cy - .01, .1, 0, 7); traco(g, '#33333d', .024); }); g.beginPath(); g.moveTo(-.03, cy - .02); g.lineTo(.03, cy - .02); traco(g, '#33333d', .024); }
     const abre = P.abre != null ? P.abre : P.fala ? .35 + .35 * Math.sin(t * 17) + .2 * Math.sin(t * 29) : H[3], by = cy + .155;
     if (abre > .18) { const w = .07 + .02 * Math.max(0, H[2]), h = .025 + abre * .055; forma(g, '#7a2230', g => { if (H[2] > .3) { g.moveTo(-w * 1.4, by - .02); g.quadraticCurveTo(0, by, w * 1.4, by - .02); g.quadraticCurveTo(0, by + h * 2.4, -w * 1.4, by - .02); } else g.ellipse(0, by + .01, w, h, 0, 0, 7); }, .024); }
