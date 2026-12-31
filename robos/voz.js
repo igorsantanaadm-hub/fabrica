@@ -8,7 +8,9 @@ const { execFileSync, spawnSync } = require('child_process');
 
 // Peça da fábrica. O robô entrega: c (comum.js), cotas (anota o gasto da cota grátis em dados/cotas.json; a Central lê) e
 // estilo (o jeito de falar do canal quando o config.yml não diz). O Kokoro usa o ferramentas/voz.py do próprio robô.
-module.exports = (c, { cotas, estilo }) => {
+// reservas (31/12/2026): outros modelos de voz do Gemini, tentados em ordem quando o principal falha, antes do Kokoro. Cada
+// modelo tem a cota dele (10 pedidos por dia no plano grátis). Vem da ligação do robô ou do config.yml (voz_gemini_reservas).
+module.exports = (c, { cotas, estilo, reservas = [] }) => {
 
 // Arquivos do Kokoro (baixados do GitHub oficial do kokoro-onnx; ficam em cache no servidor).
 // Modelo completo (fp32, ~310 MB): soa melhor que o compactado (int8) que usávamos antes.
@@ -243,6 +245,35 @@ async function gerarKokoro(blocos, cfg, pasta, voz) {
   return JSON.parse(saida.trim().split('\n').pop());
 }
 
+// ------------------------------------------------------------------ fila de modelos do Gemini (31/12/2026)
+// Usada no E Você? desde 09/12 (histórias) e trazida para todos. gravar(cfg do modelo) grava o vídeo INTEIRO num modelo só:
+// se falhar no meio, o próximo modelo refaz tudo, para a voz não mudar no meio do vídeo.
+function modelosDeVoz(cfg) {
+  const principal = cfg.voz_gemini_modelo || 'gemini-3.1-flash-tts-preview';
+  return [...new Set([principal].concat(cfg.voz_gemini_reservas || reservas).filter(Boolean))];
+}
+// O modelo reserva falou demais? (já aconteceu de ler a instrução em voz alta) Menos de 1,5 palavra por segundo = reprovado.
+function falouAlem(audios, blocos) {
+  const palavras = blocos.map(b => b.texto).join(' ').split(/\s+/).filter(Boolean).length;
+  const seg = audios.reduce((s, a) => s + a.duracao, 0);
+  return seg > 4 + palavras / 1.5;
+}
+async function filaGemini(blocos, cfg, gravar) {
+  const modelos = modelosDeVoz(cfg);
+  let primeiro;   // o motivo que importa é o do modelo principal
+  for (const modelo of modelos) {
+    try {
+      const audios = await gravar(Object.assign({}, cfg, { voz_gemini_modelo: modelo }));
+      if (modelo !== modelos[0] && falouAlem(audios, blocos)) throw new Error('a voz falou além do texto');
+      return { audios, nota: modelo === modelos[0] ? '' : ' · reserva ' + modelo + ': ' + primeiro.message.slice(0, 90) };
+    } catch (e) {
+      primeiro = primeiro || e;
+      c.log('voz ' + modelo + ' falhou: ' + e.message);
+    }
+  }
+  throw primeiro;
+}
+
 // ------------------------------------------------------------------ escolha da voz
 // blocos = [{ texto }] → { audios: [{ destino, duracao }], motor: 'texto para mostrar no Telegram' }
 // Se o Gemini falhar, usa o Kokoro e conta o motivo (o vídeo nunca deixa de sair por causa da voz).
@@ -251,8 +282,8 @@ async function gerar(blocos, cfg, pasta) {
   if (blocos.some(b => b.voz)) return gerarPorVoz(blocos, cfg, pasta);
   if ((cfg.voz_motor || 'gemini') === 'gemini') {
     try {
-      const audios = await gerarGemini(blocos, cfg, pasta);
-      return { audios, motor: 'Gemini (' + (cfg.voz_gemini || 'Kore') + ')' };
+      const { audios, nota } = await filaGemini(blocos, cfg, k => gerarGemini(blocos, k, pasta));
+      return { audios, motor: 'Gemini (' + (cfg.voz_gemini || 'Kore') + ')' + nota };
     } catch (e) {
       c.log('voz do Gemini falhou, usando o Kokoro: ' + e.message);
       const audios = await gerarKokoro(blocos, cfg, pasta);
@@ -271,12 +302,12 @@ function gruposDeVoz(blocos) {
 }
 async function gerarPorVoz(blocos, cfg, pasta) {
   const grupos = gruposDeVoz(blocos);
-  const gravarTudo = async (motor, nomeDe) => {
+  const gravarTudo = async (motor, nomeDe, k = cfg) => {
     const audios = new Array(blocos.length);
     for (const [chave, idx] of grupos) {
       const sub = path.join(pasta, 'voz-' + chave);
       fs.mkdirSync(sub, { recursive: true });
-      const feitos = await motor(idx.map(i => blocos[i]), cfg, sub, nomeDe(chave));
+      const feitos = await motor(idx.map(i => blocos[i]), k, sub, nomeDe(chave));
       idx.forEach((i, j) => { audios[i] = feitos[j]; });
     }
     return audios;
@@ -286,7 +317,8 @@ async function gerarPorVoz(blocos, cfg, pasta) {
   if ((cfg.voz_motor || 'gemini') === 'gemini') {
     try {
       const gemini = (b, cf, p, vz) => gerarGemini(b, cf, p, vz, { aparar: true });
-      return { audios: await gravarTudo(gemini, k => k === 'narradora' ? undefined : lados[k]), motor: 'Gemini (' + nomes + ')' };
+      const { audios, nota } = await filaGemini(blocos, cfg, k => gravarTudo(gemini, l => l === 'narradora' ? undefined : lados[l], k));
+      return { audios, motor: 'Gemini (' + nomes + ')' + nota };
     } catch (e) {
       c.log('voz do Gemini falhou, usando o Kokoro: ' + e.message);
       return { audios: await gravarTudo(gerarKokoro, k => k === 'narradora' ? undefined : ladosK[k]), motor: 'Kokoro (reserva: ' + e.message.slice(0, 120) + ')' };
@@ -295,6 +327,6 @@ async function gerarPorVoz(blocos, cfg, pasta) {
   return { audios: await gravarTudo(gerarKokoro, k => k === 'narradora' ? undefined : ladosK[k]), motor: 'Kokoro (vozes por lado)' };
 }
 
-return { gerar, gruposDeVoz, gerarGemini, apararSilencios, FILTRO_APARAR, acelerar, fatorAceleracao, pedidoGemini, partesGemini, gerarKokoro, cortarBlocos, escolherCortes, lerSilencios, frases, dividirLegenda,
+return { gerar, gruposDeVoz, modelosDeVoz, falouAlem, filaGemini, gerarGemini, apararSilencios, FILTRO_APARAR, acelerar, fatorAceleracao, pedidoGemini, partesGemini, gerarKokoro, cortarBlocos, escolherCortes, lerSilencios, frases, dividirLegenda,
   repartirDuracao, baixarModelo, caminhos, PASTA_MODELO, PALAVRAS_MAX };
 };

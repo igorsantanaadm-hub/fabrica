@@ -12,7 +12,8 @@ Código que era copiado em cada robô (Giro 60, VARzeiro, E Você? e Sabia Não)
 | `cotas.js` | anota o uso das cotas grátis em `dados/cotas.json` do robô |
 | `aviso.js` | avisa no Telegram quando um passo do workflow falha |
 | `youtube.js` | lê os números dos vídeos direto do YouTube |
-| `voz.js` | narra com o Gemini (Kokoro de reserva) e corta o áudio nas pausas |
+| `voz.js` | narra com o Gemini (outros modelos do Gemini e, por fim, o Kokoro de reserva) e corta o áudio nas pausas |
+| `busca.js` | buscas grátis de reserva (Parallel, You.com e Firecrawl) para quando a Tavily falha |
 | `video.js` | monta o MP4: telas, narração, trilha e volume |
 | `meta.js` | publica no Instagram e no Facebook |
 | `buffer.js` | agenda no TikTok (e no YouTube, de reserva) e guarda o vídeo num link público |

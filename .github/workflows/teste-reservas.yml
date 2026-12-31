@@ -1,0 +1,20 @@
+name: Teste das buscas (temporário)
+on:
+  push:
+    branches: [claude/reservas-voz-busca]
+permissions:
+  contents: read
+jobs:
+  busca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buscar de verdade
+        run: |
+          cat > /tmp/t.js <<'FIM'
+          const c={log:console.log,buscar:(u,o,ms)=>fetch(u,{...o,signal:AbortSignal.timeout(ms)})};const b=require(process.env.GITHUB_WORKSPACE+'/robos/busca.js')(c);
+          (async()=>{for(const [n,p] of [['parallel',{consulta:'salário mínimo 2027',dias:7}],['parallel',{consulta:'final do Brasileirão 2026'}],['parallel',{consulta:'por que o polvo tem três corações'}],['you',{consulta:'salário mínimo 2027',dias:7}]])
+          try{const l=await b[n](p);console.log('##',n,'vieram',l.length,'ficaram',b.filtrar(l,p).length)}catch(e){console.log('## ERRO',n,e.message)}})();
+          FIM
+          node /tmp/t.js
