@@ -35,11 +35,13 @@ function acharTrilha() {
 
 // ------------------------------------------------------------------ 1. cada segmento vira um clipe com zoom
 function clipeDoSegmento(seg, destino) {
-  const quadros = Math.max(2, Math.round(seg.duracao * FPS));
+  // seg.quadros (Sabia Não): vem calculado pelo tempo acumulado, para a soma dos clipes bater com o áudio mesmo com
+  // muitos clipes curtos (legenda palavra por palavra)
+  const quadros = seg.quadros || Math.max(2, Math.round(seg.duracao * FPS));
   // zoom contínuo: o segmento começa onde o anterior da mesma cena parou
   const z0 = 1 + ZOOM * seg.zoomInicio, z1 = 1 + ZOOM * seg.zoomFim;
-  const z = z0 === z1 ? z0.toFixed(4) : z0.toFixed(4) + '+' + (z1 - z0).toFixed(4) + '*on/' + (quadros - 1);
-  ff(['-loop', '1', '-i', seg.tela, '-t', seg.duracao.toFixed(3),
+  const z = z0 === z1 || quadros < 2 ? z0.toFixed(4) : z0.toFixed(4) + '+' + (z1 - z0).toFixed(4) + '*on/' + (quadros - 1);
+  ff(['-loop', '1', '-i', seg.tela, '-t', seg.quadros ? (quadros / FPS).toFixed(4) : seg.duracao.toFixed(3),
     '-filter_complex', 'scale=' + (v.LARGURA * 2) + ':' + (v.ALTURA * 2) + ':flags=lanczos,' +
       "zoompan=z='" + z + "':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=" + quadros + ':s=' + v.LARGURA + 'x' + v.ALTURA + ':fps=' + FPS,
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', destino], 'clipe ' + path.basename(seg.tela));
@@ -50,9 +52,16 @@ function clipeDoSegmento(seg, destino) {
 // segmentos: [{ tela, duracao, zoomInicio, zoomFim }] (legendas) · audios: WAVs da narração, na ordem
 // trilha: { caminho } de acharTrilha() (opcional)
 function montar(segmentos, audios, pasta, destino, trilha) {
-  const clipes = segmentos.map((s, i) => clipeDoSegmento(s, path.join(pasta, 'clipe' + String(i).padStart(2, '0') + '.mp4')));
+  const clipes = segmentos.map((s, i) => clipeDoSegmento(s, path.join(pasta, 'clipe' + String(i).padStart(3, '0') + '.mp4')));
   const semSom = path.join(pasta, 'sem-som.mp4');
   ff(['-f', 'concat', '-safe', '0', '-i', listaConcat(clipes, path.join(pasta, 'clipes.txt')), '-c', 'copy', semSom], 'juntar clipes');
+  return misturarAudio(semSom, audios, pasta, destino, trilha);
+}
+
+// montagem ANIMADA: os quadros já vêm prontos (a filmagem do robô); aqui só viram vídeo e ganham voz e trilha
+function montarDeQuadros(padrao, audios, pasta, destino, trilha) {
+  const semSom = path.join(pasta, 'sem-som.mp4');
+  ff(['-framerate', String(FPS), '-i', padrao, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', semSom], 'juntar quadros');
   return misturarAudio(semSom, audios, pasta, destino, trilha);
 }
 
@@ -108,11 +117,15 @@ function conferir(arquivo, cfg) {
   if (!video) problemas.push('vídeo sem imagem');
   else if (video.width !== v.LARGURA || video.height !== v.ALTURA) problemas.push('tamanho ' + video.width + 'x' + video.height + ' (deveria ser ' + v.LARGURA + 'x' + v.ALTURA + ')');
   if (!audio) problemas.push('vídeo sem áudio');
-  if (dur < cfg.duracao_min_seg) problemas.push('curto demais: ' + dur.toFixed(1) + ' s');
-  if (dur > cfg.duracao_max_seg + 5) problemas.push('longo demais: ' + dur.toFixed(1) + ' s');
+  // agenda_min_seg (Sabia Não): os vídeos curtos aprovados entram na fila; sem a linha, vale duracao_min_seg
+  const minimo = Number(cfg.agenda_min_seg) > 0 ? Math.min(Number(cfg.agenda_min_seg), cfg.duracao_min_seg) : cfg.duracao_min_seg;
+  if (dur < minimo) problemas.push('curto demais: ' + dur.toFixed(1) + ' s');
+  // duracao_folga_seg (E Você?): folga além do máximo; sem a linha, 5 s
+  const folga = Number.isFinite(cfg.duracao_folga_seg) ? cfg.duracao_folga_seg : 5;
+  if (dur > cfg.duracao_max_seg + folga) problemas.push('longo demais: ' + dur.toFixed(1) + ' s');
   if (mb > 45) problemas.push('arquivo grande: ' + mb.toFixed(1) + ' MB (o bot do Telegram envia até 50 MB)');
   return { problemas, duracao: dur, tamanho_mb: Number(mb.toFixed(1)), avisos: conserto.avisos, consertos: conserto.consertos, refazer: conserto.refazer };
 }
 
-return { montar, misturarAudio, filtroImagem, conferir, acharTrilha, sonda, FPS };
+return { montar, montarDeQuadros, misturarAudio, finalizar: misturarAudio, filtroImagem, conferir, acharTrilha, sonda, FPS };
 };
